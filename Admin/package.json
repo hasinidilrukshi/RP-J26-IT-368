@@ -1,0 +1,13 @@
+{
+  "name": "travel-buddy",
+  "version": "1.0.0",
+  "description": "Travel Buddy Tourism Management Dashboard and Mobile Sync API",
+  "scripts": {
+    "dev:server": "cd server && npm run dev",
+    "dev:client": "cd client && npm run dev",
+    "seed": "cd server && npm run seed -- --demo",
+    "build": "cd client && npm run build"
+  },
+  "keywords": ["travel", "tourism", "dashboard", "flutter", "realtime", "threat-detector"],
+  "license": "MIT"
+}
