@@ -18,7 +18,7 @@ class _MainScreenState extends State<MainScreen> {
     const RouteContent(), // The new Find Route Page
     const Center(child: Text('Emergency SOS', style: TextStyle(fontSize: 24, color: Colors.red ))),
     const Center(child: Text('Translator', style: TextStyle(fontSize: 24, color: Color(0xFF5D4037)))),
-    const ProfilePage(), // Connect to Profile Page with Admin login
+    const ProfilePage(), // Restored the Profile page here!
   ];
 
   @override

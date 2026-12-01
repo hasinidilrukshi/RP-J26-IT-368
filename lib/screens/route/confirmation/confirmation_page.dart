@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../loading/generating_route_page.dart';
+import '../../auth/auth_page.dart'; // Added Auth Page
 
 class ConfirmationPage extends StatelessWidget {
   final List<String> selectedClimates;
@@ -226,11 +227,11 @@ class ConfirmationPage extends StatelessWidget {
                   "route_preference": routePreference, // Send preference to backend!
                 };
 
-                // Navigate to the beautiful loading screen and pass data
+                // Navigate to Auth Page first before generating!
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => GeneratingRoutePage(requestData: requestData),
+                    builder: (context) => AuthPage(requestData: requestData),
                   ),
                 );
               },
