@@ -13,6 +13,7 @@ import threatRoutes from './routes/threats.js';
 import hotelRoutes from './routes/hotels.js';
 import statsRoutes from './routes/stats.js';
 import usersRoutes from './routes/users.js';
+import mobileUsersRoutes from './routes/mobileUsers.js';
 
 const PORT = process.env.PORT || 5000;
 const origins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map((o) => o.trim());
@@ -33,6 +34,7 @@ app.use('/api/threats', threatRoutes);
 app.use('/api/hotels', hotelRoutes);
 app.use('/api/stats', statsRoutes);
 app.use('/api/users', usersRoutes);
+app.use('/api/mobile-users', mobileUsersRoutes);
 
 app.use((_req, res) => res.status(404).json({ message: 'Route not found' }));
 

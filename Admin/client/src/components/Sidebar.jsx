@@ -13,6 +13,7 @@ export default function Sidebar() {
     { to: '/hotels', icon: 'hotel', label: 'Hotels', show: can('hotels', 'view') },
     { to: '/live-map', icon: 'map', label: 'Live Map', show: can('liveMap', 'view') },
     { to: '/users', icon: 'users', label: 'Team Users', show: isSuperAdmin || can('users', 'view') },
+    { to: '/mobile-users', icon: 'phoneApp', label: 'Mobile Users', show: isSuperAdmin || can('users', 'view') },
     { to: '/profile', icon: 'user', label: 'Profile', show: true },
   ].filter((l) => l.show);
 

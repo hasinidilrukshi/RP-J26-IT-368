@@ -3,11 +3,14 @@ import toast from 'react-hot-toast';
 import Icon from '../components/Icon';
 import { Avatar } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
+import { useData } from '../context/DataContext';
 import api, { toFormData } from '../api/client';
 import bg from '../assets/img/login-bg.jpg';
+import mobileSyncArt from '../assets/img/mobile-sync.jpg';
 
 export default function Profile() {
   const { admin, setAdmin } = useAuth();
+  const { connected, liveClients, threats, hotels } = useData();
   const [name, setName] = useState(admin?.name || '');
   const [email, setEmail] = useState(admin?.email || '');
   const [phone, setPhone] = useState(admin?.phone || '');
@@ -238,27 +241,32 @@ export default function Profile() {
             </form>
           </div>
 
-          <div className="card">
-            <div className="card__head">
-              <h3>Mobile App Connectivity</h3>
+          <div className="card sync-card">
+            <div className="sync-card__media">
+              <img src={mobileSyncArt} alt="Real-time sync between Travel Buddy Admin and Mobile App" />
+              <span className={`sync-pill ${connected ? 'is-live' : ''}`}>
+                <span className="sync-pill__dot" />
+                {connected ? 'Live Sync Active' : 'Realtime Ready'}
+              </span>
             </div>
-            <div className="info-list">
-              <div>
-                <span className="ico">
-                  <Icon name="phoneApp" />
-                </span>
-                <div>
-                  <b>Flutter Mobile Client Sync</b>
-                  <small>Real-time updates via Socket.IO push</small>
-                </div>
+            <div className="sync-card__body">
+              <div className="sync-card__title">
+                <h3>Real-Time Mobile App Sync</h3>
+                <span className="sync-card__tag">Instant Push</span>
               </div>
-              <div>
-                <span className="ico">
-                  <Icon name="shield" />
-                </span>
+              <p>Threat alerts and curated stays publish live to the Travel Buddy mobile app.</p>
+              <div className="sync-card__stats">
                 <div>
-                  <b>Role-Based Access</b>
-                  <small>JWT Authenticated API Security</small>
+                  <b>{threats.length}</b>
+                  <small>Synced Alerts</small>
+                </div>
+                <div>
+                  <b>{hotels.length}</b>
+                  <small>Synced Stays</small>
+                </div>
+                <div>
+                  <b>{connected ? Math.max(liveClients, 1) : 0}</b>
+                  <small>Live Sessions</small>
                 </div>
               </div>
             </div>

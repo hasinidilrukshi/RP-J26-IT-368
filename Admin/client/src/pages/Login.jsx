@@ -66,7 +66,7 @@ export default function Login() {
                   id="login-email"
                   className="input"
                   type="email"
-                  placeholder="admin@travelbuddy.com"
+                  placeholder="admin@travelbuddy.lk"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
