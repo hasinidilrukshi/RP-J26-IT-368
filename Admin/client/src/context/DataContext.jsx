@@ -19,6 +19,8 @@ const upsert = (list, item) => {
 export function DataProvider({ children }) {
   const [threats, setThreats] = useState([]);
   const [hotels, setHotels] = useState([]);
+  const [places, setPlaces] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [connected, setConnected] = useState(false);
   const [liveClients, setLiveClients] = useState(0);
@@ -34,9 +36,16 @@ export function DataProvider({ children }) {
   const reload = useCallback(async () => {
     setLoading(true);
     try {
-      const [t, h] = await Promise.all([api.get('/threats?limit=500'), api.get('/hotels?limit=500')]);
-      setThreats(t.data.items);
-      setHotels(h.data.items);
+      const [t, h, p, c] = await Promise.all([
+        api.get('/threats?limit=500'),
+        api.get('/hotels?limit=500'),
+        api.get('/places'),
+        api.get('/categories'),
+      ]);
+      setThreats(t.data.items || []);
+      setHotels(h.data.items || []);
+      setPlaces(p.data.items || []);
+      setCategories(c.data.items || []);
     } catch {
       // Fallback to sample data from reference UI
       const { INITIAL_DEMO_THREATS, INITIAL_DEMO_HOTELS } = await import('../mockData');
@@ -82,6 +91,32 @@ export function DataProvider({ children }) {
       notify({ kind: 'delete', icon: 'trash', title: 'Hotel removed', text: 'A hotel was deleted' });
     });
 
+    socket.on('place:created', (p) => {
+      setPlaces((l) => upsert(l, p));
+      notify({ kind: 'hotel', icon: 'pin', title: 'New place added', text: p.name });
+    });
+    socket.on('place:updated', (p) => {
+      setPlaces((l) => upsert(l, p));
+      notify({ kind: 'hotel', icon: 'edit', title: 'Place updated', text: p.name });
+    });
+    socket.on('place:deleted', ({ _id }) => {
+      setPlaces((l) => l.filter((x) => x._id !== _id));
+      notify({ kind: 'delete', icon: 'trash', title: 'Place removed', text: 'A place was deleted' });
+    });
+
+    socket.on('category:created', (c) => {
+      setCategories((l) => upsert(l, c).sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0)));
+      notify({ kind: 'hotel', icon: 'grid', title: 'New category added', text: c.name });
+    });
+    socket.on('category:updated', (c) => {
+      setCategories((l) => upsert(l, c).sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0)));
+      notify({ kind: 'hotel', icon: 'edit', title: 'Category updated', text: c.name });
+    });
+    socket.on('category:deleted', ({ _id }) => {
+      setCategories((l) => l.filter((x) => x._id !== _id));
+      notify({ kind: 'delete', icon: 'trash', title: 'Category removed', text: 'A category was deleted' });
+    });
+
     return () => socket.disconnect();
   }, [reload, notify]);
 
@@ -90,10 +125,17 @@ export function DataProvider({ children }) {
   const dropThreat = (id) => setThreats((l) => l.filter((x) => x._id !== id));
   const putHotel = (h) => setHotels((l) => upsert(l, h));
   const dropHotel = (id) => setHotels((l) => l.filter((x) => x._id !== id));
+  const putPlace = (p) => setPlaces((l) => upsert(l, p));
+  const dropPlace = (id) => setPlaces((l) => l.filter((x) => x._id !== id));
+  const putCategory = (c) =>
+    setCategories((l) => upsert(l, c).sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0)));
+  const dropCategory = (id) => setCategories((l) => l.filter((x) => x._id !== id));
 
   const value = {
     threats,
     hotels,
+    places,
+    categories,
     loading,
     reload,
     connected,
@@ -109,6 +151,10 @@ export function DataProvider({ children }) {
     dropThreat,
     putHotel,
     dropHotel,
+    putPlace,
+    dropPlace,
+    putCategory,
+    dropCategory,
   };
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

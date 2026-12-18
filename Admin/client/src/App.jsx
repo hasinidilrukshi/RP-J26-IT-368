@@ -10,6 +10,8 @@ import LiveMap from './pages/LiveMap';
 import Profile from './pages/Profile';
 import Users from './pages/Users';
 import MobileUsers from './pages/MobileUsers';
+import Places from './pages/Places';
+import Categories from './pages/Categories';
 
 function ProtectedRoute({ children }) {
   const { admin, booting } = useAuth();
@@ -59,6 +61,8 @@ export default function App() {
             <Route path="/" element={<Dashboard />} />
             <Route path="/threats" element={<Threats />} />
             <Route path="/hotels" element={<Hotels />} />
+            <Route path="/places" element={<Places />} />
+            <Route path="/categories" element={<Categories />} />
             <Route path="/live-map" element={<LiveMap />} />
             <Route path="/users" element={<Users />} />
             <Route path="/mobile-users" element={<MobileUsers />} />

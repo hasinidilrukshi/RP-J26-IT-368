@@ -11,6 +11,8 @@ export default function Sidebar() {
     { to: '/', icon: 'home', label: 'Dashboard', end: true, show: true },
     { to: '/threats', icon: 'alert', label: 'Threats', show: can('threats', 'view') },
     { to: '/hotels', icon: 'hotel', label: 'Hotels', show: can('hotels', 'view') },
+    { to: '/places', icon: 'pin', label: 'Places', show: can('hotels', 'view') },
+    { to: '/categories', icon: 'grid', label: 'Categories', show: can('hotels', 'view') },
     { to: '/live-map', icon: 'map', label: 'Live Map', show: can('liveMap', 'view') },
     { to: '/users', icon: 'users', label: 'Team Users', show: isSuperAdmin || can('users', 'view') },
     { to: '/mobile-users', icon: 'phoneApp', label: 'Mobile Users', show: isSuperAdmin || can('users', 'view') },
