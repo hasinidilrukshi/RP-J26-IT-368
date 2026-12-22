@@ -169,7 +169,7 @@ export default function Profile() {
               <textarea
                 id="prof-bio"
                 className="textarea"
-                placeholder="Senior Tourism Safety Officer, Travel Buddy Operations..."
+                placeholder="Senior Tourism Safety Officer, Ceylon Path Operations..."
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
               />
@@ -243,7 +243,7 @@ export default function Profile() {
 
           <div className="card sync-card">
             <div className="sync-card__media">
-              <img src={mobileSyncArt} alt="Real-time sync between Travel Buddy Admin and Mobile App" />
+              <img src={mobileSyncArt} alt="Real-time sync between Ceylon Path Admin and Mobile App" />
               <span className={`sync-pill ${connected ? 'is-live' : ''}`}>
                 <span className="sync-pill__dot" />
                 {connected ? 'Live Sync Active' : 'Realtime Ready'}
@@ -254,7 +254,7 @@ export default function Profile() {
                 <h3>Real-Time Mobile App Sync</h3>
                 <span className="sync-card__tag">Instant Push</span>
               </div>
-              <p>Threat alerts and curated stays publish live to the Travel Buddy mobile app.</p>
+              <p>Threat alerts and curated stays publish live to the Ceylon Path mobile app.</p>
               <div className="sync-card__stats">
                 <div>
                   <b>{threats.length}</b>

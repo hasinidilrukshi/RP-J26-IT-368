@@ -14,7 +14,8 @@ const toBool = (v, fallback = false) => {
 
 // GET /api/places  (Public for Flutter mobile app & Admin dashboard)
 router.get('/', async (req, res) => {
-  const { q, category, month, home, monthlyPick, activeOnly } = req.query;
+  const { q, category, month, home, monthlyPick, activeOnly, currentMonthOnly } = req.query;
+  const currentMonth = new Date().toLocaleString('en-US', { month: 'long' });
   const filter = {};
 
   if (activeOnly === 'true') filter.isActive = true;
@@ -27,14 +28,23 @@ router.get('/', async (req, res) => {
     filter.$or = [{ name: regex }, { region: regex }, { tagline: regex }, { category: regex }];
   }
 
-  const items = await Place.find(filter).sort({ showOnHome: -1, displayOrder: 1, createdAt: -1 });
-  const activeItems = items.filter((p) => p.isActive);
+  let items = await Place.find(filter).sort({ showOnHome: -1, displayOrder: 1, createdAt: -1 });
+  if (currentMonthOnly === 'true') {
+    items = items.filter(
+      (p) => p.isActive !== false && (p.showOnHome || (p.isMonthlyPick && p.featuredMonth === currentMonth))
+    );
+  }
+
+  const activeItems = items.filter((p) => p.isActive !== false);
   const homePicks = activeItems.filter((p) => p.showOnHome);
-  const morePlaces = activeItems.filter((p) => !p.showOnHome);
+  const thisMonthPicks = activeItems.filter((p) => p.isMonthlyPick && p.featuredMonth === currentMonth);
+  const morePlaces = activeItems.filter((p) => !p.showOnHome && (!p.isMonthlyPick || p.featuredMonth === currentMonth));
 
   res.json({
+    currentMonth,
     items,
     homePicks,
+    thisMonthPicks,
     morePlaces,
     total: items.length,
   });
@@ -154,7 +164,10 @@ router.patch('/:id/placement', protect, requirePermission('hotels', 'edit'), asy
   const { showOnHome, isMonthlyPick, featuredMonth, isActive, displayOrder } = req.body || {};
   const update = {};
   if (showOnHome !== undefined) update.showOnHome = Boolean(showOnHome);
-  if (isMonthlyPick !== undefined) update.isMonthlyPick = Boolean(isMonthlyPick);
+  if (isMonthlyPick !== undefined) {
+    update.isMonthlyPick = Boolean(isMonthlyPick);
+    if (showOnHome === undefined) update.showOnHome = Boolean(isMonthlyPick);
+  }
   if (featuredMonth !== undefined) update.featuredMonth = featuredMonth;
   if (isActive !== undefined) update.isActive = Boolean(isActive);
   if (displayOrder !== undefined) update.displayOrder = Number(displayOrder) || 0;

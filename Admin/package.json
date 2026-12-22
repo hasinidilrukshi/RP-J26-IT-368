@@ -1,7 +1,7 @@
 {
-  "name": "travel-buddy",
+  "name": "ceylon-path",
   "version": "1.0.0",
-  "description": "Travel Buddy Tourism Management Dashboard and Mobile Sync API",
+  "description": "Ceylon Path Tourism Management Dashboard and Mobile Sync API",
   "scripts": {
     "dev:server": "cd server && npm run dev",
     "dev:client": "cd client && npm run dev",

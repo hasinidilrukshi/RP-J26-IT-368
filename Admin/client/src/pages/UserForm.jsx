@@ -137,7 +137,7 @@ export default function UserForm({ user, onClose, onSaved }) {
                 id="user-email"
                 type="email"
                 className="input"
-                placeholder="name@travelbuddy.com"
+                placeholder="name@ceylonpath.lk"
                 value={form.email}
                 onChange={set('email')}
                 required

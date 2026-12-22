@@ -1,7 +1,7 @@
 {
-  "name": "travel-buddy-server",
+  "name": "ceylon-path-server",
   "version": "1.0.0",
-  "description": "Travel Buddy API – threats & hotels for the admin dashboard and Flutter app (MongoDB + Socket.IO realtime)",
+  "description": "Ceylon Path API – threats, hotels, places & categories for the admin dashboard and Flutter app (MongoDB + Socket.IO realtime)",
   "main": "src/index.js",
   "type": "module",
   "scripts": {

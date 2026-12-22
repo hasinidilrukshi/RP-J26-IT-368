@@ -247,7 +247,7 @@ export default function MobileUsers() {
       <div className="page-head">
         <div>
           <h1>Mobile App Users</h1>
-          <p>View registered Travel Buddy mobile accounts, disable usernames, and reset passwords.</p>
+          <p>View registered Ceylon Path mobile accounts, disable usernames, and reset passwords.</p>
         </div>
         <button className="btn btn--ghost" onClick={fetchMobileUsers} disabled={loading} id="musers-refresh-btn">
           <Icon name="refresh" size={16} />
@@ -464,7 +464,7 @@ export default function MobileUsers() {
             <form onSubmit={handleConfirmDisable}>
               <p className="musers-modal__desc">
                 Disabling <b>@{disableTarget.username}</b> ({disableTarget.fullName}) will immediately block them from
-                signing in to the Travel Buddy mobile app.
+                signing in to the Ceylon Path mobile app.
               </p>
               <div className="field">
                 <label htmlFor="disable-reason">Reason (optional)</label>

@@ -59,7 +59,7 @@ app.use((err, _req, res, _next) => {
 connectDB(process.env.MONGODB_URI)
   .then(() => {
     server.listen(PORT, '0.0.0.0', () => {
-      console.log(`🚀 Travel Buddy API running on http://localhost:${PORT}`);
+      console.log(`🚀 Ceylon Path API running on http://localhost:${PORT}`);
       console.log(`   Socket.IO realtime ready on the same port`);
     });
   })

@@ -70,6 +70,15 @@ export function DataProvider({ children }) {
       setThreats((l) => upsert(l, t));
       notify({ kind: 'threat', icon: t.type, title: 'New threat published', text: t.title });
     });
+    socket.on('threat:pending', (t) => {
+      setThreats((l) => upsert(l, t));
+      notify({
+        kind: 'threat',
+        icon: t.type,
+        title: 'New mobile report pending review',
+        text: `${t.title}${t.reporterUsername ? ` · @${t.reporterUsername}` : ''}`,
+      });
+    });
     socket.on('threat:updated', (t) => {
       setThreats((l) => upsert(l, t));
       notify({ kind: 'threat', icon: 'edit', title: 'Threat updated', text: `${t.title} · ${t.status}` });

@@ -69,7 +69,7 @@ export default function PlaceForm({ place, onClose, onSaved }) {
         tagline: tagline.trim(),
         description: description.trim(),
         imageUrl: imageFile ? '' : imageUrl.trim(),
-        showOnHome,
+        showOnHome: isMonthlyPick,
         isMonthlyPick,
         featuredMonth,
         displayOrder: Number(displayOrder) || 0,
@@ -96,7 +96,7 @@ export default function PlaceForm({ place, onClose, onSaved }) {
       iconBg="var(--green-50)"
       iconColor="var(--green-700)"
       title={isEdit ? `Edit ${place.name}` : 'Add New Place'}
-      subtitle="Synced directly to the Travel Buddy mobile app"
+      subtitle="Synced directly to the Ceylon Path mobile app"
       onClose={onClose}
       footer={
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, width: '100%' }}>
@@ -220,24 +220,12 @@ export default function PlaceForm({ place, onClose, onSaved }) {
           <label className="place-toggle">
             <input
               type="checkbox"
-              checked={showOnHome}
-              onChange={(e) => setShowOnHome(e.target.checked)}
-            />
-            <div>
-              <b>Show on Main Home Page</b>
-              <small>Pin this place in the main mobile Home screen cards</small>
-            </div>
-          </label>
-
-          <label className="place-toggle">
-            <input
-              type="checkbox"
               checked={isMonthlyPick}
               onChange={(e) => setIsMonthlyPick(e.target.checked)}
             />
             <div>
-              <b>Monthly Pick (e.g., December Edit)</b>
-              <small>Highlight under "This month’s picks" in the mobile app</small>
+              <b>Monthly Pick (shown on Home Screen)</b>
+              <small>Highlight under "This month’s picks" on the mobile home screen</small>
             </div>
           </label>
 

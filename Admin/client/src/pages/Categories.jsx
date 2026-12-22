@@ -87,7 +87,7 @@ export default function Categories() {
               {connected ? 'Live Socket.IO Sync' : 'Connecting...'}
             </span>
           </div>
-          <p>Manage the "Explore by category" cards shown on the Travel Buddy mobile home screen.</p>
+          <p>Manage the "Explore by category" cards shown on the Ceylon Path mobile home screen.</p>
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
           <button className="btn btn--ghost" onClick={reload} disabled={loading}>

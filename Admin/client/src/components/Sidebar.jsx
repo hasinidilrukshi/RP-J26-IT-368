@@ -22,7 +22,7 @@ export default function Sidebar() {
   return (
     <aside className="sidebar">
       <div className="brand">
-        <div className="brand__name">Travel Buddy</div>
+        <div className="brand__name">Ceylon Path</div>
         <div className="brand__sub">Tourism Admin Console</div>
       </div>
 

@@ -50,7 +50,7 @@ export default function Dashboard() {
           <h1>
             {greeting()}, {admin?.name?.split(' ')[0]}
           </h1>
-          <p>Here’s what travellers see on the Travel Buddy app right now.</p>
+          <p>Here’s what travellers see on the Ceylon Path app right now.</p>
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
           <button className="btn btn--ghost" onClick={() => navigate('/hotels?new=1')} id="dash-add-hotel">

@@ -2997,6 +2997,8 @@ img {
 .musers-modal {
   max-width: 440px;
   width: 92vw;
+  max-height: 88vh;
+  overflow-y: auto;
   padding: 22px;
   text-align: left;
 }
@@ -3188,6 +3190,19 @@ img {
   background: var(--yellow-100);
   color: #8a5a00;
   border-color: var(--yellow-500);
+}
+.pcard__month-select {
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--surface);
+  color: var(--ink-700);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.pcard__month-select:hover {
+  border-color: var(--green-500);
 }
 .pcard__foot {
   display: flex;
@@ -3433,4 +3448,248 @@ img {
   .cats-kpis {
     grid-template-columns: 1fr;
   }
+}
+
+
+/* ═════════════════════════ BRAND LOGO ═════════════════════════ */
+.brand__logo-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--green-700);
+  border-radius: 14px;
+  padding: 8px 14px;
+  margin-bottom: 6px;
+  box-shadow: 0 6px 16px rgba(6, 63, 48, 0.16);
+}
+.brand__logo {
+  height: 54px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+.login__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.login__logo {
+  height: 76px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+
+/* ═════════════════════════ THREAT MODERATION ═════════════════════════ */
+.tcard__mod-chip {
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.tcard__mod-chip--pending {
+  background: var(--yellow-100);
+  color: #8a5a00;
+}
+.tcard__mod-chip--auto {
+  background: var(--green-100);
+  color: var(--green-800);
+}
+.tcard__mod-chip--rejected {
+  background: var(--red-100);
+  color: var(--red-500);
+}
+.tcard__reporter {
+  color: var(--ink-500);
+  font-weight: 500;
+  margin-left: 4px;
+}
+.tdetail-box {
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+.tdetail-box small {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-500);
+}
+.tdetail-box b {
+  font-size: 13px;
+  color: var(--ink-900);
+}
+
+
+/* ═════════════════════════ THREAT SECTIONS (MOBILE VS ADMIN) ═════════════════════════ */
+.tsection {
+  margin-bottom: 24px;
+}
+.tsection--mobile {
+  background: linear-gradient(180deg, #fffdf5 0%, #ffffff 100%);
+  border: 1.5px solid #f5dfa0;
+  border-radius: var(--radius-lg);
+  padding: 18px;
+}
+.tsection__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.tsection__title {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.tsection__title h2 {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--ink-900);
+}
+.tsection__title p {
+  font-size: 12px;
+  color: var(--ink-500);
+  margin-top: 2px;
+}
+.tsection__ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--green-50);
+  color: var(--green-700);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.tsection__ico--mobile {
+  background: var(--yellow-100);
+  color: #9a6700;
+}
+.tsection__count {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-700);
+  background: var(--canvas);
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+}
+.tsection__empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: #fff;
+  border: 1px dashed #e6d194;
+  color: var(--ink-500);
+  font-size: 12.5px;
+}
+.tcard--mobile {
+  border: 1.5px solid #f2dca0;
+}
+.tcard__mod-chip--mobile {
+  background: rgba(23, 32, 29, 0.82);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.tcard__crowd {
+  margin-top: 10px;
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  border: 1px solid var(--line);
+}
+.tcard__crowd-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--ink-700);
+}
+.tcard__crowd-top span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.tcard__crowd-top small {
+  font-size: 10px;
+  color: var(--ink-500);
+}
+.tcard__crowd-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: #e5eae7;
+  overflow: hidden;
+  margin-top: 6px;
+}
+.tcard__crowd-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--yellow-500);
+  transition: width 0.25s var(--ease);
+}
+.tcard__crowd-fill.is-full {
+  background: var(--green-500);
+}
+.tcard__crowd-users {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 7px;
+}
+
+
+/* ═════════════════════════ PAGINATION ═════════════════════════ */
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.pager__info {
+  font-size: 12px;
+  color: var(--ink-500);
+  font-weight: 500;
+}
+.pager__btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pager__num {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-700);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  transition: all 0.15s var(--ease);
+}
+.pager__num:hover {
+  border-color: var(--green-500);
+  color: var(--green-700);
+}
+.pager__num.is-active {
+  background: var(--green-600);
+  border-color: var(--green-600);
+  color: #fff;
 }

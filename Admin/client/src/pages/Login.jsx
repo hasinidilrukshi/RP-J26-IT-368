@@ -4,6 +4,7 @@ import Icon from '../components/Icon';
 import { useAuth } from '../context/AuthContext';
 import bg from '../assets/img/login-bg.jpg';
 import panelArt from '../assets/img/panel-landscape.jpg';
+import brandLogo from '../assets/img/logo.png';
 
 export default function Login() {
   const { admin, login } = useAuth();
@@ -38,14 +39,14 @@ export default function Login() {
         <div className="login__card">
           <section className="login__art">
             <div className="panel__art" style={{ backgroundImage: `url(${panelArt})` }} />
-            <div>
-              <div className="brand__name">Travel Buddy</div>
+            <div className="login__brand">
+              <img src={brandLogo} alt="Ceylon Path" className="login__logo" />
               <div className="brand__sub">Tourism Admin Console</div>
             </div>
             <h2>
               Keep every traveller <span>safe</span> &amp; well-rested.
             </h2>
-            <p>Publish live threat alerts and curated stays that sync instantly to the Travel Buddy mobile app.</p>
+            <p>Publish live threat alerts and curated stays that sync instantly to the Ceylon Path mobile app.</p>
           </section>
 
           <form className="login__form" onSubmit={submit}>
@@ -66,7 +67,7 @@ export default function Login() {
                   id="login-email"
                   className="input"
                   type="email"
-                  placeholder="admin@travelbuddy.lk"
+                  placeholder="admin@ceylonpath.lk"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required

@@ -7,8 +7,7 @@ import api, { assetUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 
-const MONTHS = [
-  'All Months',
+const MONTH_NAMES = [
   'January',
   'February',
   'March',
@@ -22,6 +21,8 @@ const MONTHS = [
   'November',
   'December',
 ];
+const MONTHS = ['All Months', ...MONTH_NAMES];
+const CURRENT_MONTH = new Date().toLocaleString('en-US', { month: 'long' });
 
 export default function Places() {
   const { isSuperAdmin, can } = useAuth();
@@ -39,18 +40,19 @@ export default function Places() {
   const [busyId, setBusyId] = useState(null);
 
   const stats = useMemo(() => {
-    const home = places.filter((p) => p.showOnHome && p.isActive !== false).length;
-    const dec = places.filter((p) => p.isMonthlyPick && p.featuredMonth === 'December' && p.isActive !== false).length;
+    const thisMonth = places.filter(
+      (p) => p.isMonthlyPick && p.featuredMonth === CURRENT_MONTH && p.isActive !== false
+    ).length;
     const active = places.filter((p) => p.isActive !== false).length;
-    return { total: places.length, home, dec, active };
+    const hidden = places.length - active;
+    return { total: places.length, thisMonth, active, hidden };
   }, [places]);
 
   const filtered = useMemo(() => {
     const term = q.trim().toLowerCase();
     return places.filter((p) => {
-      if (viewFilter === 'home' && !p.showOnHome) return false;
-      if (viewFilter === 'december' && !(p.isMonthlyPick && p.featuredMonth === 'December')) return false;
-      if (viewFilter === 'more' && (p.showOnHome || p.isActive === false)) return false;
+      if (viewFilter === 'this_month' && !(p.isMonthlyPick && p.featuredMonth === CURRENT_MONTH)) return false;
+      if (viewFilter === 'active' && p.isActive === false) return false;
       if (viewFilter === 'hidden' && p.isActive !== false) return false;
       if (monthFilter !== 'All Months' && p.featuredMonth !== monthFilter) return false;
       if (!term) return true;
@@ -143,30 +145,30 @@ export default function Places() {
           </div>
         </div>
         <div className="card musers-kpi">
-          <span className="musers-kpi__ico musers-kpi__ico--teal">
-            <Icon name="home" size={18} />
-          </span>
-          <div>
-            <b>{stats.home}</b>
-            <small>Main Home Picks</small>
-          </div>
-        </div>
-        <div className="card musers-kpi">
           <span className="musers-kpi__ico musers-kpi__ico--amber">
             <Icon name="calendar" size={18} />
           </span>
           <div>
-            <b>{stats.dec}</b>
-            <small>December Edit Picks</small>
+            <b>{stats.thisMonth}</b>
+            <small>{CURRENT_MONTH} Picks (Home)</small>
           </div>
         </div>
         <div className="card musers-kpi">
-          <span className="musers-kpi__ico musers-kpi__ico--green">
+          <span className="musers-kpi__ico musers-kpi__ico--teal">
             <Icon name="phoneApp" size={18} />
           </span>
           <div>
             <b>{stats.active}</b>
             <small>Live in Mobile App</small>
+          </div>
+        </div>
+        <div className="card musers-kpi">
+          <span className="musers-kpi__ico musers-kpi__ico--red">
+            <Icon name="eyeOff" size={18} />
+          </span>
+          <div>
+            <b>{stats.hidden}</b>
+            <small>Hidden</small>
           </div>
         </div>
       </div>
@@ -186,10 +188,9 @@ export default function Places() {
         <div className="musers-filters">
           {[
             { id: 'all', label: `All (${stats.total})` },
-            { id: 'home', label: `Main Home (${stats.home})` },
-            { id: 'december', label: `December Picks (${stats.dec})` },
-            { id: 'more', label: 'More Places' },
-            { id: 'hidden', label: 'Hidden' },
+            { id: 'this_month', label: `This Month: ${CURRENT_MONTH} (${stats.thisMonth})` },
+            { id: 'active', label: `Live (${stats.active})` },
+            { id: 'hidden', label: `Hidden (${stats.hidden})` },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -245,7 +246,6 @@ export default function Places() {
                   )}
                   <span className="pcard__cat">{p.category}</span>
                   <div className="pcard__badges">
-                    {p.showOnHome && <span className="pcard__badge pcard__badge--home">Main Home</span>}
                     {p.isMonthlyPick && (
                       <span className="pcard__badge pcard__badge--month">{p.featuredMonth} Pick</span>
                     )}
@@ -271,38 +271,42 @@ export default function Places() {
                       <button
                         type="button"
                         disabled={busyId === p._id}
-                        className={`pcard__pill ${p.showOnHome ? 'is-on' : ''}`}
-                        onClick={() =>
-                          togglePlacement(
-                            p,
-                            { showOnHome: !p.showOnHome },
-                            !p.showOnHome ? `${p.name} pinned to Main Home` : `${p.name} moved to More Places`
-                          )
-                        }
-                        title="Toggle Main Home Page visibility"
-                      >
-                        <Icon name="home" size={13} />
-                        {p.showOnHome ? 'On Home' : 'Add to Home'}
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={busyId === p._id}
                         className={`pcard__pill pcard__pill--amber ${p.isMonthlyPick ? 'is-on' : ''}`}
                         onClick={() =>
                           togglePlacement(
                             p,
-                            { isMonthlyPick: !p.isMonthlyPick },
+                            { isMonthlyPick: !p.isMonthlyPick, showOnHome: !p.isMonthlyPick },
                             !p.isMonthlyPick
-                              ? `${p.name} added to ${p.featuredMonth} picks`
-                              : `${p.name} removed from ${p.featuredMonth} picks`
+                              ? `${p.name} added to ${p.featuredMonth || CURRENT_MONTH} picks`
+                              : `${p.name} removed from ${p.featuredMonth || CURRENT_MONTH} picks`
                           )
                         }
-                        title="Toggle Monthly Pick"
+                        title="Toggle Monthly Pick (shown on mobile Home screen)"
                       >
                         <Icon name="calendar" size={13} />
-                        {p.isMonthlyPick ? `${p.featuredMonth} Pick` : 'Set Pick'}
+                        {p.isMonthlyPick ? `${p.featuredMonth || CURRENT_MONTH} Pick` : 'Set Monthly Pick'}
                       </button>
+
+                      <select
+                        className="pcard__month-select"
+                        disabled={busyId === p._id}
+                        value={p.featuredMonth || CURRENT_MONTH}
+                        onChange={(e) =>
+                          togglePlacement(
+                            p,
+                            { featuredMonth: e.target.value, isMonthlyPick: true, showOnHome: true },
+                            `${p.name} set as ${e.target.value} pick`
+                          )
+                        }
+                        aria-label={`Choose month for ${p.name}`}
+                        title="Choose featured month"
+                      >
+                        {MONTH_NAMES.map((m) => (
+                          <option key={m} value={m}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                   )}
 
@@ -366,7 +370,7 @@ export default function Places() {
       {toDelete && (
         <ConfirmDialog
           title="Delete Place"
-          text={`Remove "${toDelete.name}" from MongoDB and the Travel Buddy mobile app?`}
+          text={`Remove "${toDelete.name}" from MongoDB and the Ceylon Path mobile app?`}
           confirmText="Delete Place"
           busy={deleting}
           onCancel={() => setToDelete(null)}
