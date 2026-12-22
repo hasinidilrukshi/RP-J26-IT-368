@@ -36,7 +36,16 @@ class FinalPlanPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFFFF3E0), // Creamy Background
       appBar: AppBar(
-        backgroundColor: const Color(0xFFE65100),
+        backgroundColor: Colors.transparent,
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF800000), Color(0xFFC62828), Color(0xFFE53935)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+        ),
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
@@ -66,11 +75,11 @@ class FinalPlanPage extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE65100).withValues(alpha: 0.3)),
+                border: Border.all(color: const Color(0xFF800000).withValues(alpha: 0.3)),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.calendar_today_outlined, color: Color(0xFFE65100), size: 18),
+                  const Icon(Icons.calendar_today_outlined, color: Color(0xFF800000), size: 18),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -110,7 +119,7 @@ class FinalPlanPage extends StatelessWidget {
                   imageUrl: null, // Removed smart image selector
                   alertText: 'Vibe: ${stop["vibe"]} | Climate: ${stop["climate"]}',
                   alertColor: const Color(0xFFFFE0B2), 
-                  alertTextColor: const Color(0xFFE65100),
+                  alertTextColor: const Color(0xFF800000),
                   bullets: [
                     'Cost: $cost',
                     'Time needed: $duration',
@@ -162,7 +171,7 @@ class FinalPlanPage extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.lightbulb_outline, color: Color(0xFFE65100), size: 20),
+                      const Icon(Icons.lightbulb_outline, color: Color(0xFF800000), size: 20),
                       const SizedBox(width: 8),
                       Text('Smart Estimates & Tips', style: GoogleFonts.exo(fontWeight: FontWeight.bold, fontSize: 15, color: const Color(0xFF5D4037))),
                     ],
@@ -185,12 +194,12 @@ class FinalPlanPage extends StatelessWidget {
                             value: summary != null ? 0.8 : 0.0,
                             strokeWidth: 15,
                             backgroundColor: Colors.grey.shade200,
-                            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFE65100)),
+                            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF800000)),
                           ),
                         ),
                         Column(
                           children: [
-                            Text('\$${summary != null ? summary["total_cost_usd"] : 0}', style: GoogleFonts.exo(fontWeight: FontWeight.bold, fontSize: 22, color: const Color(0xFFE65100))),
+                            Text('\$${summary != null ? summary["total_cost_usd"] : 0}', style: GoogleFonts.exo(fontWeight: FontWeight.bold, fontSize: 22, color: const Color(0xFF800000))),
                             Text('Estimated', style: GoogleFonts.exo(fontSize: 10, color: Colors.grey)),
                           ],
                         )
@@ -214,7 +223,7 @@ class FinalPlanPage extends StatelessWidget {
             // --- 4. YOUR ROUTE ---
             Row(
               children: [
-                const Icon(Icons.location_on_outlined, color: Color(0xFFE65100), size: 18),
+                const Icon(Icons.location_on_outlined, color: Color(0xFF800000), size: 18),
                 const SizedBox(width: 8),
                 _buildSectionTitle('4. YOUR ROUTE'),
               ],
@@ -252,7 +261,7 @@ class FinalPlanPage extends StatelessWidget {
             // --- 5. ITINERARY OVERVIEW ---
             Row(
               children: [
-                const Icon(Icons.auto_awesome, color: Color(0xFFE65100), size: 18),
+                const Icon(Icons.auto_awesome, color: Color(0xFF800000), size: 18),
                 const SizedBox(width: 8),
                 _buildSectionTitle('5. ITINERARY OVERVIEW'),
               ],
@@ -265,7 +274,7 @@ class FinalPlanPage extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFE65100).withValues(alpha: 0.3)),
+                border: Border.all(color: const Color(0xFF800000).withValues(alpha: 0.3)),
                 boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 4))],
               ),
               child: Text(
@@ -292,9 +301,9 @@ class FinalPlanPage extends StatelessWidget {
                 height: 55,
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE65100),
+                  color: const Color(0xFF800000),
                   borderRadius: BorderRadius.circular(25),
-                  boxShadow: [BoxShadow(color: const Color(0xFFE65100).withValues(alpha: 0.3), blurRadius: 15, offset: const Offset(0, 8))],
+                  boxShadow: [BoxShadow(color: const Color(0xFF800000).withValues(alpha: 0.3), blurRadius: 15, offset: const Offset(0, 8))],
                 ),
                 child: Center(
                   child: Row(
@@ -360,7 +369,7 @@ class FinalPlanPage extends StatelessWidget {
                   children: [
                     Text(
                       title, 
-                      style: GoogleFonts.exo(fontSize: 20, fontWeight: FontWeight.bold, color: const Color(0xFFE65100)),
+                      style: GoogleFonts.exo(fontSize: 20, fontWeight: FontWeight.bold, color: const Color(0xFF800000)),
                       maxLines: 1, 
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -389,7 +398,7 @@ class FinalPlanPage extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('• ', style: TextStyle(color: Color(0xFFE65100), fontSize: 16, height: 1.2)),
+                const Text('• ', style: TextStyle(color: Color(0xFF800000), fontSize: 16, height: 1.2)),
                 Expanded(child: Text(bullet, style: GoogleFonts.exo(fontSize: 12, color: const Color(0xFF5D4037), height: 1.4))),
               ],
             ),
@@ -434,17 +443,17 @@ class FinalPlanPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: GoogleFonts.exo(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFFE65100))),
+                Text(title, style: GoogleFonts.exo(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF800000))),
                 const SizedBox(height: 4),
                 Text(description, style: GoogleFonts.exo(fontSize: 11, color: Colors.grey.shade600, height: 1.3)),
                 const SizedBox(height: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    border: Border.all(color: const Color(0xFFE65100)),
+                    border: Border.all(color: const Color(0xFF800000)),
                     borderRadius: BorderRadius.circular(15),
                   ),
-                  child: Text('+ Add to Trip', style: GoogleFonts.exo(fontSize: 10, color: const Color(0xFFE65100), fontWeight: FontWeight.w600)),
+                  child: Text('+ Add to Trip', style: GoogleFonts.exo(fontSize: 10, color: const Color(0xFF800000), fontWeight: FontWeight.w600)),
                 )
               ],
             ),
@@ -493,10 +502,10 @@ class FinalPlanPage extends StatelessWidget {
               Container(
                 width: 24,
                 height: 24,
-                decoration: BoxDecoration(color: const Color(0xFFE65100), shape: BoxShape.circle),
+                decoration: BoxDecoration(color: const Color(0xFF800000), shape: BoxShape.circle),
                 child: Center(child: Text('$step', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold))),
               ),
-              if (!isLast) Expanded(child: Container(width: 2, color: const Color(0xFFE65100))),
+              if (!isLast) Expanded(child: Container(width: 2, color: const Color(0xFF800000))),
             ],
           ),
           const SizedBox(width: 15),
@@ -512,7 +521,7 @@ class FinalPlanPage extends StatelessWidget {
                       Expanded( // ADDED EXPANDED HERE
                         child: Text(
                           location, 
-                          style: GoogleFonts.exo(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFFE65100)),
+                          style: GoogleFonts.exo(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF800000)),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -521,7 +530,7 @@ class FinalPlanPage extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(color: const Color(0xFFFFE0B2), borderRadius: BorderRadius.circular(4)),
-                        child: Text(duration, style: GoogleFonts.exo(fontSize: 9, color: const Color(0xFFE65100), fontWeight: FontWeight.bold)),
+                        child: Text(duration, style: GoogleFonts.exo(fontSize: 9, color: const Color(0xFF800000), fontWeight: FontWeight.bold)),
                       )
                     ],
                   ),
@@ -560,7 +569,7 @@ class FinalPlanPage extends StatelessWidget {
           Container(
             width: 24,
             height: 24,
-            decoration: BoxDecoration(color: const Color(0xFFE65100), shape: BoxShape.circle),
+            decoration: BoxDecoration(color: const Color(0xFF800000), shape: BoxShape.circle),
             child: Center(child: Text('$step', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold))),
           ),
           const SizedBox(width: 15),
@@ -576,7 +585,7 @@ class FinalPlanPage extends StatelessWidget {
                     Expanded( // ADDED EXPANDED HERE
                       child: Text(
                         location, 
-                        style: GoogleFonts.exo(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFFE65100)),
+                        style: GoogleFonts.exo(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF800000)),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -588,9 +597,9 @@ class FinalPlanPage extends StatelessWidget {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    const Icon(Icons.bed, size: 14, color: Color(0xFFE65100)),
+                    const Icon(Icons.bed, size: 14, color: Color(0xFF800000)),
                     const SizedBox(width: 6),
-                    Text(stayInfo, style: GoogleFonts.exo(fontSize: 10, color: const Color(0xFFE65100), fontWeight: FontWeight.w600)),
+                    Text(stayInfo, style: GoogleFonts.exo(fontSize: 10, color: const Color(0xFF800000), fontWeight: FontWeight.w600)),
                   ],
                 )
               ],

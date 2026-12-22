@@ -67,7 +67,7 @@ class DestinationCard extends StatelessWidget {
                 const SizedBox(height: 5),
                 Row(
                   children: [
-                    const Icon(Icons.location_on_rounded, size: 15, color: Color(0xFFE65100)),
+                    const Icon(Icons.location_on_rounded, size: 15, color: Color(0xFF800000)),
                     const SizedBox(width: 6),
                     Text(
                       location,

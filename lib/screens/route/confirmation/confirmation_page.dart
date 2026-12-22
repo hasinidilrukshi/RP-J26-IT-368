@@ -3,6 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../loading/generating_route_page.dart';
 import '../../auth/auth_page.dart'; // Added Auth Page
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 class ConfirmationPage extends StatelessWidget {
   final List<String> selectedClimates;
   final List<String> selectedCities;
@@ -62,7 +64,7 @@ class ConfirmationPage extends StatelessWidget {
             child: Text(
               'Reset',
               style: GoogleFonts.exo(
-                color: const Color(0xFFE65100),
+                color: const Color(0xFF800000),
                 fontWeight: FontWeight.bold,
                 fontSize: 14,
               ),
@@ -117,7 +119,7 @@ class ConfirmationPage extends StatelessWidget {
                                 width: 6,
                                 height: 6,
                                 decoration: const BoxDecoration(
-                                  color: Color(0xFFE65100),
+                                  color: Color(0xFF800000),
                                   shape: BoxShape.circle,
                                 ),
                               ),
@@ -157,13 +159,13 @@ class ConfirmationPage extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE65100).withValues(alpha: 0.1),
+                        color: const Color(0xFF800000).withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
                         '${_calculateDays()} Days',
                         style: GoogleFonts.exo(
-                          color: const Color(0xFFE65100),
+                          color: const Color(0xFF800000),
                           fontWeight: FontWeight.bold,
                           fontSize: 12,
                         ),
@@ -214,8 +216,7 @@ class ConfirmationPage extends StatelessWidget {
 
             // --- GENERATE ROUTE BUTTON ---
             GestureDetector(
-              onTap: () {
-                // Prepare real inputs for Python Backend
+              onTap: () async {
                 final requestData = {
                   "climates": selectedClimates,
                   "cities": selectedCities,
@@ -224,26 +225,36 @@ class ConfirmationPage extends StatelessWidget {
                   "budget": budget,
                   "people": peopleCount,
                   "days": _calculateDays(),
-                  "route_preference": routePreference, // Send preference to backend!
+                  "route_preference": routePreference, 
                 };
 
-                // Navigate to Auth Page first before generating!
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => AuthPage(requestData: requestData),
-                  ),
-                );
+                // Check if user is logged in
+                final prefs = await SharedPreferences.getInstance();
+                final isLoggedIn = prefs.getBool('is_logged_in') ?? false;
+
+                if (isLoggedIn && context.mounted) {
+                   // If already logged in, go straight to generating the route
+                   Navigator.push(
+                     context,
+                     MaterialPageRoute(builder: (context) => GeneratingRoutePage(requestData: requestData)),
+                   );
+                } else if (context.mounted) {
+                   // If NOT logged in, send them to the login page first!
+                   Navigator.push(
+                     context,
+                     MaterialPageRoute(builder: (context) => AuthPage(requestData: requestData)),
+                   );
+                }
               },
               child: Container(
                 height: 55,
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE65100),
+                  color: const Color(0xFF800000),
                   borderRadius: BorderRadius.circular(25),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFFE65100).withValues(alpha: 0.3), 
+                      color: const Color(0xFF800000).withValues(alpha: 0.3), 
                       blurRadius: 15, 
                       offset: const Offset(0, 8)
                     ),
@@ -330,7 +341,7 @@ class ConfirmationPage extends StatelessWidget {
                 style: GoogleFonts.exo(
                   fontWeight: FontWeight.bold,
                   fontSize: 12,
-                  color: const Color(0xFFE65100), // Orange text like the UI
+                  color: const Color(0xFF800000), // Orange text like the UI
                 ),
               ),
             ),

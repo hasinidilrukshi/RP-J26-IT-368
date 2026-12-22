@@ -5,11 +5,15 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:socket_io_client/socket_io_client.dart' as IO;
 import 'package:timeago/timeago.dart' as timeago;
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:geolocator/geolocator.dart'; // Added Geolocator
+import 'package:geolocator/geolocator.dart'; 
+import 'package:flutter_map/flutter_map.dart'; // Added map picker
+import 'package:latlong2/latlong.dart';
+import '../../services/user_session.dart';
+import '../auth/auth_page.dart';
 
 class ThreatsPage extends StatefulWidget {
-  const ThreatsPage({super.key});
+  final bool autoOpenReport;
+  const ThreatsPage({super.key, this.autoOpenReport = false});
 
   @override
   State<ThreatsPage> createState() => _ThreatsPageState();
@@ -24,19 +28,27 @@ class _ThreatsPageState extends State<ThreatsPage> {
   Map<String, dynamic>? _weatherData;
   bool _isLoadingWeather = true;
   String _weatherError = '';
-  
-  final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
 
-  // Use appropriate localhost mapping based on platform
-  String get baseUrl => Platform.isAndroid ? 'http://10.0.2.2:5000' : 'http://localhost:5000';
+  // Use Python FastAPI backend on port 8000
+  String get baseUrl => Platform.isAndroid ? 'http://10.0.2.2:8000' : 'http://127.0.0.1:8000';
 
   @override
   void initState() {
     super.initState();
     _fetchHazards();
     _initSocket();
-    _initializeNotifications();
     _fetchLiveWeather(); // Fetch live weather on load
+
+    if (widget.autoOpenReport) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _handleReportThreatClick();
+      });
+    }
+  }
+
+  Future<void> _showNativeNotification(String title, String body) async {
+    // Disabled natively due to Android 33 build incompatibilities
+    // Fall back to just the in-app red banner below
   }
 
   Future<void> _fetchLiveWeather() async {
@@ -80,31 +92,7 @@ class _ThreatsPageState extends State<ThreatsPage> {
     }
   }
 
-  void _initializeNotifications() async {
-    const AndroidInitializationSettings initializationSettingsAndroid = AndroidInitializationSettings('@mipmap/ic_launcher');
-    const InitializationSettings initializationSettings = InitializationSettings(android: initializationSettingsAndroid);
-    await flutterLocalNotificationsPlugin.initialize(initializationSettings);
-  }
-
-  Future<void> _showNativeNotification(String title, String body) async {
-    const AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
-      'hazard_channel_id',
-      'Hazard Alerts',
-      channelDescription: 'Notifications for new travel hazards',
-      importance: Importance.max,
-      priority: Priority.high,
-      color: Colors.red,
-      icon: '@mipmap/ic_launcher',
-    );
-    const NotificationDetails platformDetails = NotificationDetails(android: androidDetails);
-    
-    await flutterLocalNotificationsPlugin.show(
-      DateTime.now().millisecond, // Unique ID
-      title,
-      body,
-      platformDetails,
-    );
-  }
+  // Removed _initializeNotifications and old _showNativeNotification
 
   @override
   void dispose() {
@@ -230,6 +218,477 @@ class _ThreatsPageState extends State<ThreatsPage> {
     }
   }
 
+  void _handleReportThreatClick() {
+    final user = UserSession.currentUser.value;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please log in to report a threat!'),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      Navigator.push(context, MaterialPageRoute(builder: (context) => const AuthPage()));
+    } else {
+      _showReportThreatSheet(user);
+    }
+  }
+
+  void _showReportThreatSheet(Map<String, String> user) {
+    final TextEditingController titleController = TextEditingController();
+    final TextEditingController addressController = TextEditingController();
+    final TextEditingController descController = TextEditingController();
+    
+    String selectedType = 'flood';
+    String selectedSeverity = 'high';
+    bool isSubmitting = false;
+
+    // Interactive Map Picker coordinates
+    double selectedLat = 6.9271;
+    double selectedLng = 79.8612;
+    bool hasSelectedPin = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (BuildContext context, StateSetter setModalState) {
+            return Padding(
+              padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+              child: Container(
+                padding: const EdgeInsets.all(25),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          height: 5,
+                          width: 50,
+                          decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(10)),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Row(
+                        children: [
+                          const Icon(Icons.add_alert_rounded, color: Color(0xFF800000)),
+                          const SizedBox(width: 10),
+                          Text('Report Travel Threat', style: GoogleFonts.exo(fontSize: 22, fontWeight: FontWeight.bold, color: const Color(0xFF3E2723))),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text('Submitted threats are reviewed by admins or auto-verified if 3 community members report the same place within 1km!', style: GoogleFonts.exo(fontSize: 12, color: Colors.grey.shade600)),
+                      const SizedBox(height: 20),
+
+                      // Title
+                      Text('Threat Title', style: GoogleFonts.exo(fontSize: 12, fontWeight: FontWeight.bold, color: const Color(0xFF3E2723))),
+                      const SizedBox(height: 5),
+                      _buildModalTextField('e.g. Heavy Landslide on Kandy Road', titleController, Icons.title),
+                      const SizedBox(height: 15),
+
+                      // Type & Severity Row
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Hazard Type', style: GoogleFonts.exo(fontSize: 12, fontWeight: FontWeight.bold, color: const Color(0xFF3E2723))),
+                                const SizedBox(height: 5),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                                  decoration: BoxDecoration(color: Colors.grey.shade50, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.grey.shade300)),
+                                  child: DropdownButtonHideUnderline(
+                                    child: DropdownButton<String>(
+                                      value: selectedType,
+                                      isExpanded: true,
+                                      items: ['flood', 'landslide', 'wildlife', 'road_block', 'accident', 'weather', 'crime']
+                                          .map((t) => DropdownMenuItem(value: t, child: Text(t.toUpperCase(), style: GoogleFonts.exo(fontSize: 12, fontWeight: FontWeight.bold)))).toList(),
+                                      onChanged: (val) => setModalState(() => selectedType = val!),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 15),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Severity', style: GoogleFonts.exo(fontSize: 12, fontWeight: FontWeight.bold, color: const Color(0xFF3E2723))),
+                                const SizedBox(height: 5),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                                  decoration: BoxDecoration(color: Colors.grey.shade50, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.grey.shade300)),
+                                  child: DropdownButtonHideUnderline(
+                                    child: DropdownButton<String>(
+                                      value: selectedSeverity,
+                                      isExpanded: true,
+                                      items: ['low', 'medium', 'high', 'critical']
+                                          .map((s) => DropdownMenuItem(value: s, child: Text(s.toUpperCase(), style: GoogleFonts.exo(fontSize: 12, fontWeight: FontWeight.bold)))).toList(),
+                                      onChanged: (val) => setModalState(() => selectedSeverity = val!),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 15),
+
+                      // Location & Map Selection Section
+                      Text('LOCATION & AFFECTED AREA', style: GoogleFonts.exo(fontSize: 10, fontWeight: FontWeight.bold, color: const Color(0xFF800000), letterSpacing: 0.8)),
+                      const SizedBox(height: 8),
+
+                      // Interactive Map Picker Matching Web Admin Console!
+                      Container(
+                        height: 180,
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(15),
+                          border: Border.all(color: Colors.grey.shade300),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(15),
+                          child: Stack(
+                            children: [
+                              FlutterMap(
+                                options: MapOptions(
+                                  initialCenter: const LatLng(7.8731, 80.7718), // Center Sri Lanka
+                                  initialZoom: 7.0,
+                                  onTap: (tapPosition, point) {
+                                    setModalState(() {
+                                      selectedLat = point.latitude;
+                                      selectedLng = point.longitude;
+                                      hasSelectedPin = true;
+                                      if (addressController.text.trim().isEmpty || addressController.text.startsWith('Pin (')) {
+                                        addressController.text = 'Pin (${selectedLat.toStringAsFixed(3)}, ${selectedLng.toStringAsFixed(3)})';
+                                      }
+                                    });
+                                  },
+                                ),
+                                children: [
+                                  TileLayer(
+                                    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                                    userAgentPackageName: 'com.example.my_first_app',
+                                  ),
+                                  if (hasSelectedPin)
+                                    MarkerLayer(
+                                      markers: [
+                                        Marker(
+                                          point: LatLng(selectedLat, selectedLng),
+                                          width: 40,
+                                          height: 40,
+                                          child: Container(
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFF800000),
+                                              shape: BoxShape.circle,
+                                              border: Border.all(color: Colors.white, width: 2),
+                                              boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6)],
+                                            ),
+                                            child: const Icon(Icons.location_on, color: Colors.white, size: 22),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                ],
+                              ),
+                              
+                              // "Tap map to drop pin" overlay badge
+                              Positioned(
+                                bottom: 10,
+                                left: 10,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.75),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    hasSelectedPin 
+                                        ? 'Pin Dropped: ${selectedLat.toStringAsFixed(3)}, ${selectedLng.toStringAsFixed(3)}' 
+                                        : 'Tap map to drop a pin',
+                                    style: GoogleFonts.exo(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Location/Address Text Field
+                      Text('Address / Area Name', style: GoogleFonts.exo(fontSize: 12, fontWeight: FontWeight.bold, color: const Color(0xFF3E2723))),
+                      const SizedBox(height: 5),
+                      _buildModalTextField('e.g. Nittambuwa, Kandy Road', addressController, Icons.location_on_outlined),
+                      const SizedBox(height: 15),
+
+                      // Description
+                      Text('Description / Caution Warning', style: GoogleFonts.exo(fontSize: 12, fontWeight: FontWeight.bold, color: const Color(0xFF3E2723))),
+                      const SizedBox(height: 5),
+                      _buildModalTextField('Provide details for fellow travelers...', descController, Icons.description_outlined, maxLines: 3),
+                      const SizedBox(height: 25),
+
+                      // Submit Button
+                      GestureDetector(
+                        onTap: isSubmitting ? null : () async {
+                          if (titleController.text.trim().isEmpty || addressController.text.trim().isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please enter a title and address!'), backgroundColor: Colors.red));
+                            return;
+                          }
+
+                          setModalState(() => isSubmitting = true);
+
+                          try {
+                            final payload = {
+                              "title": titleController.text.trim(),
+                              "type": selectedType,
+                              "severity": selectedSeverity,
+                              "address": addressController.text.trim(),
+                              "description": descController.text.trim(),
+                              "lat": selectedLat, // Send real picked latitude!
+                              "lng": selectedLng, // Send real picked longitude!
+                              "user_name": user['name'] ?? 'Traveler',
+                              "user_email": user['email'] ?? '',
+                            };
+
+                            final res = await http.post(
+                              Uri.parse('$baseUrl/api/threats'),
+                              headers: {'Content-Type': 'application/json'},
+                              body: json.encode(payload),
+                            );
+
+                            final resData = json.decode(res.body);
+
+                            if (res.statusCode == 200) {
+                              if (!context.mounted) return;
+                              Navigator.pop(context);
+                              
+                              if (resData['auto_approved'] == true) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('✅ ${resData['message']} (Community Verified & Published Live!)'),
+                                    backgroundColor: Colors.green.shade800,
+                                    behavior: SnackBarBehavior.floating,
+                                  ),
+                                );
+                              } else {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('⏳ ${resData['message']}'),
+                                    backgroundColor: Colors.orange.shade800,
+                                    behavior: SnackBarBehavior.floating,
+                                  ),
+                                );
+                              }
+
+                              _fetchHazards(); // Refresh active list
+                            } else {
+                              throw Exception('Failed to submit report');
+                            }
+                          } catch (e) {
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error submitting report: $e'), backgroundColor: Colors.red));
+                          } finally {
+                            setModalState(() => isSubmitting = false);
+                          }
+                        },
+                        child: Container(
+                          height: 50,
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF800000),
+                            borderRadius: BorderRadius.circular(15),
+                            boxShadow: [BoxShadow(color: const Color(0xFF800000).withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 5))],
+                          ),
+                          child: Center(
+                            child: isSubmitting 
+                                ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                                : Text('Submit Threat Report', style: GoogleFonts.exo(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }
+        );
+      },
+    );
+  }
+
+  void _showThreatDetailsSheet(Map<String, dynamic> h) {
+    String dateStr = 'Recent';
+    if (h['createdAt'] != null) {
+      try {
+        DateTime createdDate = DateTime.parse(h['createdAt']);
+        dateStr = timeago.format(createdDate);
+      } catch (e) {
+        dateStr = h['createdAt'];
+      }
+    }
+
+    String reportedBy = h['reportedBy'] ?? (h['reporters'] is List && (h['reporters'] as List).isNotEmpty ? h['reporters'][0] : 'Community Traveler');
+    int reportCount = h['reportCount'] ?? 1;
+    bool isAutoApproved = reportCount >= 3 || h['status'] == 'active';
+
+    Color badgeColor;
+    switch (h['severity']?.toString().toLowerCase()) {
+      case 'critical': badgeColor = Colors.red.shade900; break;
+      case 'high': badgeColor = Colors.red.shade600; break;
+      case 'low': badgeColor = Colors.green.shade600; break;
+      default: badgeColor = Colors.orange.shade600;
+    }
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return Container(
+          padding: const EdgeInsets.all(25),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  height: 5,
+                  width: 50,
+                  decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // Title and Severity
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(h['title'] ?? 'Hazard Alert', style: GoogleFonts.exo(fontSize: 20, fontWeight: FontWeight.bold, color: const Color(0xFF3E2723))),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(color: badgeColor, borderRadius: BorderRadius.circular(10)),
+                    child: Text((h['severity'] ?? 'HIGH').toString().toUpperCase(), style: GoogleFonts.exo(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white)),
+                  )
+                ],
+              ),
+              const SizedBox(height: 15),
+
+              // Reporter & Verification Status
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: isAutoApproved ? Colors.green.shade50 : Colors.orange.shade50,
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: isAutoApproved ? Colors.green.shade300 : Colors.orange.shade300),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.person_pin_rounded, color: isAutoApproved ? Colors.green.shade800 : Colors.orange.shade800, size: 18),
+                        const SizedBox(width: 8),
+                        Text('Reported by: $reportedBy', style: GoogleFonts.exo(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF3E2723))),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Icon(isAutoApproved ? Icons.verified_user_rounded : Icons.hourglass_top_rounded, color: isAutoApproved ? Colors.green.shade800 : Colors.orange.shade800, size: 16),
+                        const SizedBox(width: 8),
+                        Text(
+                          isAutoApproved 
+                              ? 'Community Consensus Verified ($reportCount/3 Reports)'
+                              : 'Pending Verification ($reportCount/3 Reports)',
+                          style: GoogleFonts.exo(fontSize: 11, fontWeight: FontWeight.w600, color: isAutoApproved ? Colors.green.shade900 : Colors.orange.shade900),
+                        ),
+                      ],
+                    )
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              // Location & Date
+              Row(
+                children: [
+                  const Icon(Icons.location_on, size: 16, color: Color(0xFF800000)),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text(h['address'] ?? 'Location Specified', style: GoogleFonts.exo(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.grey.shade800))),
+                  Text(dateStr, style: GoogleFonts.exo(fontSize: 11, color: Colors.grey.shade500)),
+                ],
+              ),
+
+              const SizedBox(height: 15),
+              const Divider(height: 1, color: Color(0xFFEEEEEE)),
+              const SizedBox(height: 15),
+
+              Text('Description & Advisory:', style: GoogleFonts.exo(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF3E2723))),
+              const SizedBox(height: 5),
+              Text(
+                h['description'] ?? 'No description provided.',
+                style: GoogleFonts.exo(fontSize: 13, color: Colors.grey.shade700, height: 1.4),
+              ),
+
+              const SizedBox(height: 30),
+
+              // Dismiss button
+              GestureDetector(
+                onTap: () => Navigator.pop(context),
+                child: Container(
+                  height: 50,
+                  width: double.infinity,
+                  decoration: BoxDecoration(color: Colors.grey.shade200, borderRadius: BorderRadius.circular(15)),
+                  child: Center(child: Text('Close Details', style: GoogleFonts.exo(color: const Color(0xFF3E2723), fontWeight: FontWeight.bold))),
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildModalTextField(String hint, TextEditingController controller, IconData icon, {int maxLines = 1}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 2),
+      decoration: BoxDecoration(color: Colors.grey.shade50, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.grey.shade300)),
+      child: TextField(
+        controller: controller,
+        maxLines: maxLines,
+        style: GoogleFonts.exo(fontSize: 13),
+        decoration: InputDecoration(
+          border: InputBorder.none, 
+          hintText: hint, 
+          hintStyle: TextStyle(fontSize: 12, color: Colors.grey.shade400),
+          icon: Icon(icon, color: Colors.grey.shade400, size: 18)
+        ),
+      ),
+    );
+  }
+
   IconData _getIconForType(String? type) {
     switch (type?.toLowerCase()) {
       case 'flood': return Icons.water_damage;
@@ -259,9 +718,15 @@ class _ThreatsPageState extends State<ThreatsPage> {
           style: GoogleFonts.exo(color: const Color(0xFF5D4037), fontWeight: FontWeight.bold),
         ),
       ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _handleReportThreatClick,
+        backgroundColor: const Color(0xFF800000),
+        icon: const Icon(Icons.add_alert_rounded, color: Colors.white),
+        label: Text('Report Threat', style: GoogleFonts.exo(color: Colors.white, fontWeight: FontWeight.bold)),
+      ),
       body: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 80),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -313,14 +778,17 @@ class _ThreatsPageState extends State<ThreatsPage> {
                   address += ' (${(h['radius'] / 1000).toStringAsFixed(1)}km radius)';
                 }
                 
-                return _buildHazardCard(
-                  title: h['title'] ?? 'Unknown Hazard',
-                  type: h['type'] ?? 'other',
-                  location: address,
-                  date: dateStr,
-                  description: h['description'] ?? '',
-                  severity: h['severity'] ?? 'medium',
-                  imageUrl: h['image'],
+                return GestureDetector(
+                  onTap: () => _showThreatDetailsSheet(h),
+                  child: _buildHazardCard(
+                    title: h['title'] ?? 'Unknown Hazard',
+                    type: h['type'] ?? 'other',
+                    location: address,
+                    date: dateStr,
+                    description: h['description'] ?? '',
+                    severity: h['severity'] ?? 'medium',
+                    imageUrl: h['image'],
+                  ),
                 );
               }),
           ],

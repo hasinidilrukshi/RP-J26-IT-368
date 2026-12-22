@@ -10,7 +10,7 @@ class GeminiService {
     // We pass the raw mathematical output from the NSGA-II to Gemini,
     // and ask it to format it into a beautiful, human-readable travel itinerary.
     final prompt = '''
-      You are an expert Sri Lankan travel guide named TravelBuddy.
+      You are an expert Sri Lankan travel guide named Ceylon Path.
       I have used a machine learning algorithm to generate an optimized travel route.
       
       User Preferences:

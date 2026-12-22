@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_typeahead/flutter_typeahead.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'package:http/http.dart' as http;
 import 'confirmation/confirmation_page.dart';
 
 class RouteContent extends StatefulWidget {
@@ -15,6 +19,51 @@ class _RouteContentState extends State<RouteContent> {
   final List<String> _selectedClimates = []; // Start completely empty
   final List<String> _mustVisitPlaces = []; // Start completely empty
   final TextEditingController _placeController = TextEditingController();
+
+  List<dynamic> _categories = [];
+  bool _isLoadingCategories = true;
+  Timer? _categoryTimer;
+
+  String get baseUrl => Platform.isAndroid ? 'http://10.0.2.2:8000' : 'http://127.0.0.1:8000';
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchCategories();
+    // 2-second real-time sync with MongoDB Atlas Admin Console!
+    _categoryTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+      if (mounted) {
+        _fetchCategories();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _categoryTimer?.cancel();
+    _placeController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _fetchCategories() async {
+    try {
+      final response = await http.get(Uri.parse('$baseUrl/api/categories'));
+      if (response.statusCode == 200) {
+        if (mounted) {
+          setState(() {
+            _categories = json.decode(response.body);
+            _isLoadingCategories = false;
+          });
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoadingCategories = false;
+        });
+      }
+    }
+  }
 
   // Expanded Sri Lankan Cities & Villages list for Autocomplete
   final List<String> _sriLankanCities = [
@@ -34,12 +83,6 @@ class _RouteContentState extends State<RouteContent> {
   int _peopleCount = 1;
   String _routePreference = 'recommended'; // Can be 'recommended', 'shortest', 'cheapest'
 
-  @override
-  void dispose() {
-    _placeController.dispose();
-    super.dispose();
-  }
-
   int _calculateDays() {
     if (_startDate != null && _endDate != null) {
       // +1 to include both start and end days
@@ -57,7 +100,7 @@ class _RouteContentState extends State<RouteContent> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.light(
-              primary: Color(0xFFE65100), // header background color
+              primary: Color(0xFF800000), // header background color
               onPrimary: Colors.white, // header text color
               onSurface: Color(0xFF5D4037), // body text color
             ),
@@ -105,7 +148,7 @@ class _RouteContentState extends State<RouteContent> {
             padding: const EdgeInsets.fromLTRB(25, 60, 20, 40),
             decoration: const BoxDecoration(
               gradient: LinearGradient(
-                colors: [Color(0xFFE65100), Color(0xFFFB8C00)],
+                colors: [Color(0xFF800000), Color(0xFFC62828), Color(0xFFE53935)], // Lighter, vibrant Ruby-Maroon Gradient
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -123,7 +166,7 @@ class _RouteContentState extends State<RouteContent> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'TravelBuddy',
+                        'Ceylon Path',
                         style: GoogleFonts.exo(color: Colors.white.withValues(alpha: 0.9), fontSize: 13, fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 10),
@@ -141,10 +184,18 @@ class _RouteContentState extends State<RouteContent> {
                 ),
                 Expanded(
                   flex: 5,
-                  child: Image.network(
-                    'https://thumbs.wbm.im/pw/small/28538d1855554060dd60202899f60265.png',
-                    fit: BoxFit.contain,
-                    errorBuilder: (context, error, stackTrace) => const Icon(Icons.map_rounded, size: 80, color: Colors.white54),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: Image.network(
+                      'https://png.pngtree.com/png-vector/20230817/ourmid/pngtree-cartoon-road-and-hills-with-trees-in-the-background-clipart-vector-png-image_7023204.png',
+                      height: 150,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Image.asset(
+                        'assets/mask.png',
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) => const Icon(Icons.map_rounded, size: 70, color: Colors.white),
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -153,24 +204,22 @@ class _RouteContentState extends State<RouteContent> {
 
           const SizedBox(height: 30),
 
-          // --- 1. PREFERRED CLIMATES ---
+          // --- 1. PREFERRED CLIMATES (MongoDB Atlas Live Sync) ---
           _buildSectionTitle('1. PREFERRED CLIMATES'),
           const SizedBox(height: 15),
           SizedBox(
             height: 110,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              physics: const BouncingScrollPhysics(),
-              children: [
-                _buildClimateCard('Sunny', 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=300'), // Beach
-                _buildClimateCard('Cool', 'https://tropicalessenceglobal.com/wp-content/uploads/2025/11/Inbound-scaled.jpg'), 
-                _buildClimateCard('Historical', 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR7qHVA2Kte3ttuw--FQizLZGQ-JByuv68Wb3nYvlEQAZFzOAODZzCuzhSU&s'), 
-                _buildClimateCard('Wild', 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRGo0jIvb3vzLeksjMSRvc_00uCjvTxbGnIhHbpRLHJ4BMEH6UAKDjfn8m9&s'), 
-                _buildClimateCard('Culture', 'https://www.lankatourexperts.com/wp-content/uploads/2023/07/Sri-Lanka-Culture.webp'), 
-                _buildClimateCard('Tropical', 'https://img.freepik.com/free-photo/beautiful-tropical-beach-sea_74190-6612.jpg?semt=ais_hybrid&w=740&q=80'), 
-              ],
-            ),
+            child: _isLoadingCategories
+                ? const Center(child: CircularProgressIndicator())
+                : ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    physics: const BouncingScrollPhysics(),
+                    children: _categories.map((cat) => _buildClimateCard(
+                      cat['name'] ?? 'Sunny',
+                      cat['image'] ?? 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=300',
+                    )).toList(),
+                  ),
           ),
 
           const SizedBox(height: 30),
@@ -223,7 +272,7 @@ class _RouteContentState extends State<RouteContent> {
                       },
                       itemBuilder: (context, suggestion) {
                         return ListTile(
-                          leading: const Icon(Icons.location_on_outlined, color: Color(0xFFE65100)),
+                          leading: const Icon(Icons.location_on_outlined, color: Color(0xFF800000)),
                           title: Text(suggestion, style: GoogleFonts.exo(color: const Color(0xFF5D4037))),
                         );
                       },
@@ -244,10 +293,10 @@ class _RouteContentState extends State<RouteContent> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE65100).withValues(alpha: 0.1),
+                        color: const Color(0xFF800000).withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Text('Add', style: GoogleFonts.exo(color: const Color(0xFFE65100), fontWeight: FontWeight.bold, fontSize: 12)),
+                      child: Text('Add', style: GoogleFonts.exo(color: const Color(0xFF800000), fontWeight: FontWeight.bold, fontSize: 12)),
                     ),
                   ),
                 ],
@@ -289,7 +338,7 @@ class _RouteContentState extends State<RouteContent> {
                       children: [
                         Row(
                           children: [
-                            const Icon(Icons.calendar_month_rounded, color: Color(0xFFE65100), size: 22),
+                            const Icon(Icons.calendar_month_rounded, color: Color(0xFF800000), size: 22),
                             const SizedBox(width: 10),
                             Text(
                               _startDate != null && _endDate != null
@@ -307,12 +356,12 @@ class _RouteContentState extends State<RouteContent> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFE65100).withValues(alpha: 0.1),
+                              color: const Color(0xFF800000).withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
                               '${_calculateDays()} Days',
-                              style: GoogleFonts.exo(color: const Color(0xFFE65100), fontWeight: FontWeight.bold, fontSize: 12),
+                              style: GoogleFonts.exo(color: const Color(0xFF800000), fontWeight: FontWeight.bold, fontSize: 12),
                             ),
                           ),
                       ],
@@ -344,7 +393,7 @@ class _RouteContentState extends State<RouteContent> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.group_outlined, color: Color(0xFFE65100), size: 22),
+                      const Icon(Icons.group_outlined, color: Color(0xFF800000), size: 22),
                       const SizedBox(width: 10),
                       Text('People', style: GoogleFonts.exo(fontWeight: FontWeight.bold, fontSize: 15, color: const Color(0xFF5D4037))),
                     ],
@@ -365,17 +414,17 @@ class _RouteContentState extends State<RouteContent> {
                         ),
                       ),
                       const SizedBox(width: 15),
-                      Text('$_peopleCount', style: GoogleFonts.exo(fontWeight: FontWeight.bold, fontSize: 18, color: const Color(0xFFE65100))),
+                      Text('$_peopleCount', style: GoogleFonts.exo(fontWeight: FontWeight.bold, fontSize: 18, color: const Color(0xFF800000))),
                       const SizedBox(width: 15),
                       GestureDetector(
                         onTap: () => setState(() => _peopleCount++),
                         child: Container(
                           padding: const EdgeInsets.all(5),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE65100).withValues(alpha: 0.1),
+                            color: const Color(0xFF800000).withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Icon(Icons.add, size: 20, color: Color(0xFFE65100)),
+                          child: const Icon(Icons.add, size: 20, color: Color(0xFF800000)),
                         ),
                       ),
                     ],
@@ -407,13 +456,13 @@ class _RouteContentState extends State<RouteContent> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text('USD \$${_budget.toInt()}', style: GoogleFonts.exo(fontWeight: FontWeight.bold, fontSize: 16, color: const Color(0xFF5D4037))),
-                      Text('Adjustable', style: GoogleFonts.exo(fontWeight: FontWeight.w600, fontSize: 12, color: const Color(0xFFE65100))),
+                      Text('Adjustable', style: GoogleFonts.exo(fontWeight: FontWeight.w600, fontSize: 12, color: const Color(0xFF800000))),
                     ],
                   ),
                   const SizedBox(height: 10),
                   SliderTheme(
                     data: SliderThemeData(
-                      activeTrackColor: const Color(0xFFE65100),
+                      activeTrackColor: const Color(0xFF800000),
                       inactiveTrackColor: Colors.grey.shade200,
                       thumbColor: Colors.white,
                       trackHeight: 4.0,
@@ -470,10 +519,10 @@ class _RouteContentState extends State<RouteContent> {
                 height: 55,
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: _isFormValid ? const Color(0xFFE65100) : Colors.grey.shade400, // Change color based on validation
+                  color: _isFormValid ? const Color(0xFF800000) : Colors.grey.shade400, // Change color based on validation
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: _isFormValid ? [
-                    BoxShadow(color: const Color(0xFFE65100).withValues(alpha: 0.3), blurRadius: 15, offset: const Offset(0, 8)),
+                    BoxShadow(color: const Color(0xFF800000).withValues(alpha: 0.3), blurRadius: 15, offset: const Offset(0, 8)),
                   ] : [],
                 ),
                 child: Row(
@@ -508,16 +557,16 @@ class _RouteContentState extends State<RouteContent> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            _buildPreferenceOption('shortest', Icons.speed, 'Shortest', 'Fastest travel'),
-            _buildPreferenceOption('recommended', Icons.star, 'Recommended', 'Best balance'),
-            _buildPreferenceOption('cheapest', Icons.savings, 'Cheapest', 'Save money'),
+            _buildPreferenceOption('shortest', 'https://cdn-icons-png.flaticon.com/512/1043/1043444.png', '⚡', 'Shortest', 'Fastest travel'),
+            _buildPreferenceOption('recommended', 'https://cdn-icons-png.flaticon.com/512/1828/1828884.png', '🌟', 'Recommended', 'Best balance'),
+            _buildPreferenceOption('cheapest', 'https://cdn-icons-png.flaticon.com/512/2489/2489756.png', '💰', 'Cheapest', 'Save money'),
           ],
         ),
       ],
     );
   }
 
-  Widget _buildPreferenceOption(String value, IconData icon, String title, String subtitle) {
+  Widget _buildPreferenceOption(String value, String imageUrl, String fallbackEmoji, String title, String subtitle) {
     bool isSelected = _routePreference == value;
     
     return GestureDetector(
@@ -530,21 +579,47 @@ class _RouteContentState extends State<RouteContent> {
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
         width: MediaQuery.of(context).size.width * 0.28,
-        padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 5),
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 5),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFE65100) : Colors.white,
-          borderRadius: BorderRadius.circular(15),
+          color: isSelected ? null : Colors.white,
+          gradient: isSelected 
+              ? const LinearGradient(
+                  colors: [Color(0xFF800000), Color(0xFFC62828)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                )
+              : null,
+          borderRadius: BorderRadius.circular(18),
           boxShadow: isSelected 
-              ? [BoxShadow(color: const Color(0xFFE65100).withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 4))]
-              : [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 5, offset: const Offset(0, 2))],
+              ? [BoxShadow(color: const Color(0xFF800000).withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 5))]
+              : [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 6, offset: const Offset(0, 2))],
           border: Border.all(
-            color: isSelected ? const Color(0xFFE65100) : Colors.grey.shade200,
+            color: isSelected ? Colors.transparent : Colors.grey.shade200,
             width: 1.5,
           ),
         ),
         child: Column(
           children: [
-            Icon(icon, color: isSelected ? Colors.white : const Color(0xFFE65100), size: 28),
+            // 3D Cartoon Icon Container
+            Container(
+              height: 38,
+              width: 38,
+              padding: const EdgeInsets.all(5),
+              decoration: BoxDecoration(
+                color: isSelected ? Colors.white.withValues(alpha: 0.2) : const Color(0xFF800000).withValues(alpha: 0.08),
+                shape: BoxShape.circle,
+              ),
+              child: Image.network(
+                imageUrl,
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) => Center(
+                  child: Text(
+                    fallbackEmoji,
+                    style: const TextStyle(fontSize: 18),
+                  ),
+                ),
+              ),
+            ),
             const SizedBox(height: 8),
             Text(
               title, 
@@ -597,7 +672,7 @@ class _RouteContentState extends State<RouteContent> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(15),
-          border: Border.all(color: isSelected ? const Color(0xFFE65100) : Colors.transparent, width: 2),
+          border: Border.all(color: isSelected ? const Color(0xFF800000) : Colors.transparent, width: 2),
           boxShadow: [
             BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 4)),
           ],
@@ -607,8 +682,16 @@ class _RouteContentState extends State<RouteContent> {
             Expanded(
               flex: 3,
               child: ClipRRect(
-                borderRadius: BorderRadius.vertical(top: Radius.circular(13), bottom: isSelected ? Radius.zero : const Radius.circular(13)),
-                child: Image.network(imageUrl, fit: BoxFit.cover, width: double.infinity),
+                borderRadius: BorderRadius.vertical(top: const Radius.circular(13), bottom: isSelected ? Radius.zero : const Radius.circular(13)),
+                child: Image.network(
+                  imageUrl, 
+                  fit: BoxFit.cover, 
+                  width: double.infinity,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    color: Colors.grey.shade200,
+                    child: const Icon(Icons.broken_image, color: Colors.grey, size: 20),
+                  ),
+                ),
               ),
             ),
             Expanded(
@@ -619,7 +702,7 @@ class _RouteContentState extends State<RouteContent> {
                   style: GoogleFonts.exo(
                     fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
                     fontSize: 12,
-                    color: isSelected ? const Color(0xFFE65100) : Colors.grey.shade600,
+                    color: isSelected ? const Color(0xFF800000) : Colors.grey.shade600,
                   ),
                 ),
               ),
@@ -634,13 +717,13 @@ class _RouteContentState extends State<RouteContent> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFE65100).withValues(alpha: 0.1),
+        color: const Color(0xFF800000).withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(label, style: GoogleFonts.exo(color: const Color(0xFFE65100), fontWeight: FontWeight.bold, fontSize: 11)),
+          Text(label, style: GoogleFonts.exo(color: const Color(0xFF800000), fontWeight: FontWeight.bold, fontSize: 11)),
           const SizedBox(width: 6),
           GestureDetector(
             onTap: () {
@@ -648,7 +731,7 @@ class _RouteContentState extends State<RouteContent> {
                 _mustVisitPlaces.remove(label);
               });
             },
-            child: const Icon(Icons.cancel_outlined, color: Color(0xFFE65100), size: 16),
+            child: const Icon(Icons.cancel_outlined, color: Color(0xFF800000), size: 16),
           ),
         ],
       ),

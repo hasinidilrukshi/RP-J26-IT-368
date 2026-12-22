@@ -16,6 +16,8 @@ class RouteMapPage extends StatefulWidget {
 class _RouteMapPageState extends State<RouteMapPage> {
   final MapController _mapController = MapController();
   double _currentZoom = 7.5;
+  bool _isSaved = false;
+  bool _isFavorited = false;
 
   void _zoomIn() {
     setState(() {
@@ -137,6 +139,15 @@ class _RouteMapPageState extends State<RouteMapPage> {
             fontSize: 20,
           ),
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.close, color: Color(0xFF5D4037)),
+            onPressed: () {
+              // Pop all the way back to the very first route planner screen
+              Navigator.popUntil(context, (route) => route.isFirst);
+            },
+          ),
+        ],
       ),
       body: Stack(
         children: [
@@ -160,13 +171,13 @@ class _RouteMapPageState extends State<RouteMapPage> {
               children: [
                 TileLayer(
                   urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'com.example.travelbuddy',
+                  userAgentPackageName: 'com.example.ceylonpath',
                 ),
                 PolylineLayer(
                   polylines: [
                     Polyline(
                       points: routePoints,
-                      color: const Color(0xFFE65100),
+                      color: const Color(0xFF800000),
                       strokeWidth: 4.0,
                     ),
                   ],
@@ -205,6 +216,9 @@ class _RouteMapPageState extends State<RouteMapPage> {
               top: 20,
               right: 20,
               child: Container(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.3, // Limit height so it doesn't cover zoom buttons
+                ),
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.9),
@@ -213,15 +227,17 @@ class _RouteMapPageState extends State<RouteMapPage> {
                     BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 10),
                   ],
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Stops', style: GoogleFonts.exo(fontWeight: FontWeight.bold, fontSize: 12)),
-                    const SizedBox(height: 5),
-                    ...List.generate(stops.length, (index) {
-                       return _buildLegendItem(letters[index % letters.length], stops[index]["place_name"].toString().split(' ').first);
-                    }),
-                  ],
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Stops', style: GoogleFonts.exo(fontWeight: FontWeight.bold, fontSize: 12)),
+                      const SizedBox(height: 5),
+                      ...List.generate(stops.length, (index) {
+                         return _buildLegendItem(letters[index % letters.length], stops[index]["place_name"].toString().split(' ').first);
+                      }),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -258,7 +274,7 @@ class _RouteMapPageState extends State<RouteMapPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 25),
                     child: Row(
                       children: [
-                        const Icon(Icons.route_outlined, color: Color(0xFFE65100), size: 24),
+                        const Icon(Icons.route_outlined, color: Color(0xFF800000), size: 24),
                         const SizedBox(width: 10),
                         Text(
                           'Trip Route Overview',
@@ -271,7 +287,8 @@ class _RouteMapPageState extends State<RouteMapPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 25),
                     child: Text(
                       summary != null 
-                          ? '${stops.length} stops • ${widget.routeData?["benchmark"]?["solutions_evaluated"] ?? 7} days • ~${summary["total_cost_usd"]} USD Total'
+                          // Extract the real requested days from the stops array calculation
+                          ? '${stops.length} stops • ${stops.isNotEmpty ? stops.last["day"] : 7} days • ~${summary["total_cost_usd"]} USD Total'
                           : '5 stops • 7 days • 342 km total',
                       style: GoogleFonts.exo(fontSize: 14, color: Colors.grey.shade600, fontWeight: FontWeight.w600),
                     ),
@@ -299,6 +316,73 @@ class _RouteMapPageState extends State<RouteMapPage> {
 
                   const Spacer(),
 
+                  // --- Save & Favorite Action Buttons ---
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 25),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () {
+                              setState(() => _isSaved = !_isSaved);
+                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                                content: Text(_isSaved ? 'Route saved to Profile!' : 'Removed from saved.'),
+                                backgroundColor: _isSaved ? Colors.green : Colors.red,
+                                behavior: SnackBarBehavior.floating,
+                              ));
+                            },
+                            child: Container(
+                              height: 45,
+                              decoration: BoxDecoration(
+                                color: _isSaved ? const Color(0xFF800000).withValues(alpha: 0.1) : Colors.white,
+                                border: Border.all(color: const Color(0xFF800000)),
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(_isSaved ? Icons.bookmark : Icons.bookmark_border, color: const Color(0xFF800000), size: 18),
+                                  const SizedBox(width: 6),
+                                  Text(_isSaved ? 'Saved' : 'Save', style: GoogleFonts.exo(color: const Color(0xFF800000), fontWeight: FontWeight.bold, fontSize: 13)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 15),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () {
+                              setState(() => _isFavorited = !_isFavorited);
+                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                                content: Text(_isFavorited ? 'Added to Favorites!' : 'Removed from Favorites.'),
+                                backgroundColor: _isFavorited ? Colors.green : Colors.red,
+                                behavior: SnackBarBehavior.floating,
+                              ));
+                            },
+                            child: Container(
+                              height: 45,
+                              decoration: BoxDecoration(
+                                color: _isFavorited ? Colors.red.withValues(alpha: 0.1) : Colors.white,
+                                border: Border.all(color: Colors.red),
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(_isFavorited ? Icons.favorite : Icons.favorite_border, color: Colors.red, size: 18),
+                                  const SizedBox(width: 6),
+                                  Text(_isFavorited ? 'Loved' : 'Favorite', style: GoogleFonts.exo(color: Colors.red, fontWeight: FontWeight.bold, fontSize: 13)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 15),
+
                   // Start Navigation Button
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 25),
@@ -308,9 +392,9 @@ class _RouteMapPageState extends State<RouteMapPage> {
                         height: 55,
                         width: double.infinity,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFE65100),
+                          color: const Color(0xFF800000),
                           borderRadius: BorderRadius.circular(20),
-                          boxShadow: [BoxShadow(color: const Color(0xFFE65100).withValues(alpha: 0.3), blurRadius: 15, offset: const Offset(0, 8))],
+                          boxShadow: [BoxShadow(color: const Color(0xFF800000).withValues(alpha: 0.3), blurRadius: 15, offset: const Offset(0, 8))],
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -372,13 +456,13 @@ class _RouteMapPageState extends State<RouteMapPage> {
               child: Text(title, style: GoogleFonts.exo(fontWeight: FontWeight.bold, fontSize: 14, color: const Color(0xFF5D4037)), maxLines: 2, overflow: TextOverflow.ellipsis),
             ),
             const SizedBox(height: 2),
-            Text(days, style: GoogleFonts.exo(fontSize: 11, fontWeight: FontWeight.bold, color: const Color(0xFFE65100))),
+            Text(days, style: GoogleFonts.exo(fontSize: 11, fontWeight: FontWeight.bold, color: const Color(0xFF800000))),
             Text(nights, style: GoogleFonts.exo(fontSize: 10, color: Colors.grey.shade600)),
             const SizedBox(height: 4),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(color: const Color(0xFFFFF3E0), borderRadius: BorderRadius.circular(4)),
-              child: Text(vibe, style: GoogleFonts.exo(fontSize: 9, color: const Color(0xFFE65100))),
+              child: Text(vibe, style: GoogleFonts.exo(fontSize: 9, color: const Color(0xFF800000))),
             )
           ],
         ),

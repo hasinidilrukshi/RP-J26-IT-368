@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'home/home_content.dart';
 import 'route/route_content.dart';
 import 'profile/profile_page.dart';
+import '../services/user_session.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -13,44 +15,93 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int _selectedIndex = 0;
 
+  @override
+  void initState() {
+    super.initState();
+    UserSession.loadSession(); // Load global session on app start
+  }
+
   final List<Widget> _pages = [
     const HomeContent(),
-    const RouteContent(), // The new Find Route Page
-    const Center(child: Text('Emergency SOS', style: TextStyle(fontSize: 24, color: Colors.red ))),
-    const Center(child: Text('Translator', style: TextStyle(fontSize: 24, color: Color(0xFF5D4037)))),
-    const ProfilePage(), // Restored the Profile page here!
+    const RouteContent(), 
+    const Center(child: Text('Safety Content', style: TextStyle(fontSize: 24, color: Color(0xFF5D4037)))),
+    const Center(child: Text('Food Content', style: TextStyle(fontSize: 24, color: Color(0xFF5D4037)))),
+    const ProfilePage(), 
   ];
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFFFF3E0),
-      resizeToAvoidBottomInset: true, // Crucial for keyboard interaction
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: _pages,
-      ),
-      bottomNavigationBar: Container(
-        height: 65,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(25)),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF5D4037).withValues(alpha: 0.12),
-              blurRadius: 30,
-              offset: const Offset(0, -10),
+    // Listen to the global User Session to dynamically change the Nav Bar!
+    return ValueListenableBuilder<Map<String, String>?>(
+      valueListenable: UserSession.currentUser,
+      builder: (context, user, child) {
+        return Scaffold(
+          backgroundColor: const Color(0xFFFFF3E0),
+          resizeToAvoidBottomInset: true,
+          body: IndexedStack(
+            index: _selectedIndex,
+            children: _pages,
+          ),
+          bottomNavigationBar: Container(
+            height: 65,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(25)),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF5D4037).withValues(alpha: 0.12),
+                  blurRadius: 30,
+                  offset: const Offset(0, -10),
+                ),
+              ],
             ),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildNavItem(0, Icons.home_outlined, Icons.home, "Home"),
+                _buildNavItem(1, Icons.map_outlined, Icons.map, "Route"),
+                _buildNavItem(2, Icons.shield_outlined, Icons.shield, "Safety"),
+                _buildNavItem(3, Icons.restaurant_outlined, Icons.restaurant, "Food"),
+                _buildProfileNavItem(user), // Custom dynamic avatar item
+              ],
+            ),
+          ),
+        );
+      }
+    );
+  }
+
+  Widget _buildProfileNavItem(Map<String, String>? user) {
+    final isSelected = _selectedIndex == 4;
+    return GestureDetector(
+      onTap: () => setState(() => _selectedIndex = 4),
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        color: Colors.transparent,
+        width: 60,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            _buildNavItem(0, Icons.home_outlined, Icons.home, "Home"),
-            _buildNavItem(1, Icons.map_outlined, Icons.map, "Route"),
-            _buildNavItem(2, Icons.crisis_alert, Icons.crisis_alert, "SOS"),
-            _buildNavItem(3, Icons.translate_rounded, Icons.translate_rounded, "Translator"),
-            _buildNavItem(4, Icons.person_outline, Icons.person, "Profile"),
+            user != null 
+                ? Container(
+                    decoration: isSelected ? BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFF800000), width: 2)) : null,
+                    child: CircleAvatar(radius: isSelected ? 12 : 11, backgroundImage: NetworkImage(user['avatar']!)),
+                  )
+                : Icon(
+                    isSelected ? Icons.person : Icons.person_outline,
+                    color: isSelected ? const Color(0xFF800000) : Colors.grey.shade400,
+                    size: isSelected ? 26 : 24,
+                  ),
+            const SizedBox(height: 3),
+            Text(
+              user != null ? user['name']!.split(' ')[0] : 'Profile',
+              style: GoogleFonts.exo(
+                fontSize: 10,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                color: isSelected ? const Color(0xFF800000) : Colors.grey.shade500,
+              ),
+            ),
           ],
         ),
       ),
@@ -73,7 +124,7 @@ class _MainScreenState extends State<MainScreen> {
               child: Icon(
                 isSelected ? filledIcon : outlineIcon,
                 color: isSelected 
-                    ? const Color(0xFFE65100) 
+                    ? const Color(0xFF800000) 
                     : Colors.grey.shade400,
                 size: 28,
               ),
@@ -83,7 +134,7 @@ class _MainScreenState extends State<MainScreen> {
               label,
               style: TextStyle(
                 color: isSelected 
-                    ? const Color(0xFFE65100) 
+                    ? const Color(0xFF800000) 
                     : Colors.grey.shade400,
                 fontSize: 11,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
