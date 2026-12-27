@@ -12,7 +12,8 @@ import '../auth/auth_page.dart';
 import '../../services/user_session.dart';
 
 class HomeContent extends StatefulWidget {
-  const HomeContent({super.key});
+  final VoidCallback? onNavigateToRoute;
+  const HomeContent({super.key, this.onNavigateToRoute});
 
   @override
   State<HomeContent> createState() => _HomeContentState();
@@ -757,9 +758,13 @@ class _HomeContentState extends State<HomeContent> {
                   'Threats', 
                   () => Navigator.push(context, MaterialPageRoute(builder: (context) => const ThreatsPage()))
                 ),
-                _buildServiceIcon(Icons.explore_rounded, 'Plan', null),
-                _buildServiceIcon(Icons.verified_user_rounded, 'Safety', null),
-                _buildServiceIcon(Icons.emergency_share_rounded, 'SOS', null),
+                _buildServiceIcon(
+                  Icons.wb_sunny_rounded, 
+                  'Weather', 
+                  () => Navigator.push(context, MaterialPageRoute(builder: (context) => const ThreatsPage(autoOpenWeather: true)))
+                ),
+                _buildServiceIcon(Icons.add_circle_outline_rounded, 'ADD 1', null),
+                _buildServiceIcon(Icons.add_circle_outline_rounded, 'ADD 2', null),
                 _buildServiceIcon(
                   Icons.add_alert_rounded, 
                   'Report', 

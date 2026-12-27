@@ -21,8 +21,8 @@ class _MainScreenState extends State<MainScreen> {
     UserSession.loadSession(); // Load global session on app start
   }
 
-  final List<Widget> _pages = [
-    const HomeContent(),
+  late final List<Widget> _pages = [
+    HomeContent(onNavigateToRoute: () => setState(() => _selectedIndex = 1)),
     const RouteContent(), 
     const Center(child: Text('Safety Content', style: TextStyle(fontSize: 24, color: Color(0xFF5D4037)))),
     const Center(child: Text('Food Content', style: TextStyle(fontSize: 24, color: Color(0xFF5D4037)))),

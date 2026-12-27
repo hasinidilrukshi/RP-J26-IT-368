@@ -110,18 +110,37 @@ class _GeneratingRoutePageState extends State<GeneratingRoutePage> with SingleTi
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Large Clean Animated Logo Without Restrictive Circle
+            // Large Clean Animated Logo with Theme Circular Container & Gold Border
             ScaleTransition(
               scale: _scaleAnimation,
-              child: Image.asset(
-                'assets/LOGO.png',
-                width: 200,
-                height: 200,
-                fit: BoxFit.contain,
-                errorBuilder: (context, error, stackTrace) => const Icon(
-                  Icons.luggage_rounded,
-                  color: Color(0xFF800000),
-                  size: 100,
+              child: Container(
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF800000), Color(0xFFC62828)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF800000).withValues(alpha: 0.35),
+                      blurRadius: 25,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                  border: Border.all(color: Colors.amber.shade300, width: 3.5),
+                ),
+                child: Image.asset(
+                  'assets/LOGO.png',
+                  width: 130,
+                  height: 130,
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stackTrace) => const Icon(
+                    Icons.luggage_rounded,
+                    color: Colors.white,
+                    size: 80,
+                  ),
                 ),
               ),
             ),

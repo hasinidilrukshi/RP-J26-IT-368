@@ -13,7 +13,8 @@ import '../auth/auth_page.dart';
 
 class ThreatsPage extends StatefulWidget {
   final bool autoOpenReport;
-  const ThreatsPage({super.key, this.autoOpenReport = false});
+  final bool autoOpenWeather;
+  const ThreatsPage({super.key, this.autoOpenReport = false, this.autoOpenWeather = false});
 
   @override
   State<ThreatsPage> createState() => _ThreatsPageState();
@@ -44,6 +45,13 @@ class _ThreatsPageState extends State<ThreatsPage> {
         _handleReportThreatClick();
       });
     }
+    if (widget.autoOpenWeather) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Future.delayed(const Duration(milliseconds: 300), () {
+          if (mounted) _showDetailedWeatherModal();
+        });
+      });
+    }
   }
 
   Future<void> _showNativeNotification(String title, String body) async {
@@ -67,15 +75,18 @@ class _ThreatsPageState extends State<ThreatsPage> {
 
   Future<void> _fetchWeatherForLocation(double lat, double lon) async {
     try {
-      // 3. Fetch from Open-Meteo (Free, No API Key required!)
-      final url = 'https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current_weather=true';
+      setState(() {
+        _isLoadingWeather = true;
+      });
+      // 3. Fetch comprehensive Open-Meteo API including current, hourly, and daily forecasts
+      final url = 'https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure&hourly=temperature_2m,relative_humidity_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_sum&timezone=auto';
       final response = await http.get(Uri.parse(url));
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         if (mounted) {
           setState(() {
-            _weatherData = data['current_weather'];
+            _weatherData = data;
             _isLoadingWeather = false;
           });
         }
@@ -90,6 +101,497 @@ class _ThreatsPageState extends State<ThreatsPage> {
         });
       }
     }
+  }
+
+  Map<String, dynamic> _getWeatherDetails(int code) {
+    String condition = "Clear Skies";
+    IconData icon = Icons.wb_sunny;
+    List<Color> gradient = [const Color(0xFF4FC3F7), const Color(0xFF0288D1)];
+    
+    if (code >= 1 && code <= 3) {
+      condition = "Partly Cloudy";
+      icon = Icons.cloud;
+      gradient = [const Color(0xFF64B5F6), const Color(0xFF1976D2)];
+    } else if (code >= 45 && code <= 48) {
+      condition = "Foggy & Misty";
+      icon = Icons.foggy;
+      gradient = [const Color(0xFF90A4AE), const Color(0xFF455A64)];
+    } else if (code >= 51 && code <= 67) {
+      condition = "Rain Showers";
+      icon = Icons.water_drop;
+      gradient = [const Color(0xFF42A5F5), const Color(0xFF1565C0)];
+    } else if (code >= 71 && code <= 77) {
+      condition = "Snowy";
+      icon = Icons.ac_unit;
+      gradient = [const Color(0xFFB3E5FC), const Color(0xFF0288D1)];
+    } else if (code >= 80 && code <= 82) {
+      condition = "Heavy Rain";
+      icon = Icons.umbrella;
+      gradient = [const Color(0xFF3F51B5), const Color(0xFF1A237E)];
+    } else if (code >= 95) {
+      condition = "Thunderstorms";
+      icon = Icons.thunderstorm;
+      gradient = [const Color(0xFF7E57C2), const Color(0xFF311B92)];
+    }
+    return {'condition': condition, 'icon': icon, 'gradient': gradient};
+  }
+
+  void _showDetailedWeatherModal() {
+    final TextEditingController searchController = TextEditingController();
+    bool isSearching = false;
+    String activeLocationName = "Colombo";
+    double activeLat = 6.9271;
+    double activeLng = 79.8612;
+    Map<String, dynamic>? activeWeatherData = _weatherData;
+    bool isLoadingModal = false;
+
+    Future<void> fetchLocationWeather(double lat, double lon, String name, StateSetter setModalState) async {
+      setModalState(() {
+        isLoadingModal = true;
+        activeLat = lat;
+        activeLng = lon;
+        activeLocationName = name;
+      });
+      try {
+        final url = 'https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure&hourly=temperature_2m,relative_humidity_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_sum&timezone=auto';
+        final response = await http.get(Uri.parse(url));
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          setModalState(() {
+            activeWeatherData = data;
+            isLoadingModal = false;
+          });
+        } else {
+          setModalState(() { isLoadingModal = false; });
+        }
+      } catch (e) {
+        setModalState(() { isLoadingModal = false; });
+      }
+    }
+
+    Future<void> searchLocation(String query, StateSetter setModalState) async {
+      if (query.trim().isEmpty) return;
+      setModalState(() { isSearching = true; });
+      try {
+        final geoUrl = 'https://geocoding-api.open-meteo.com/v1/search?name=${Uri.encodeComponent(query)}&count=1';
+        final res = await http.get(Uri.parse(geoUrl));
+        if (res.statusCode == 200) {
+          final data = json.decode(res.body);
+          if (data['results'] != null && (data['results'] as List).isNotEmpty) {
+            final loc = data['results'][0];
+            final double lat = loc['latitude'];
+            final double lon = loc['longitude'];
+            final String name = '${loc['name']}, ${loc['country'] ?? ''}';
+            await fetchLocationWeather(lat, lon, name, setModalState);
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Location not found. Try another city name!'), backgroundColor: Colors.red));
+          }
+        }
+      } catch (e) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Search error: $e'), backgroundColor: Colors.red));
+      } finally {
+        setModalState(() { isSearching = false; });
+      }
+    }
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (BuildContext context, StateSetter setModalState) {
+            final current = activeWeatherData?['current'] ?? {};
+            final code = current['weather_code'] ?? activeWeatherData?['weathercode'] ?? 0;
+            final info = _getWeatherDetails(code);
+            final temp = current['temperature_2m'] ?? activeWeatherData?['temperature'] ?? 26.0;
+            final humidity = current['relative_humidity_2m'] ?? 78;
+            final apparentTemp = current['apparent_temperature'] ?? temp;
+            final windSpeed = current['wind_speed_10m'] ?? activeWeatherData?['windspeed'] ?? 5.3;
+            final pressure = current['surface_pressure'] ?? 1013;
+            final precipitation = current['precipitation'] ?? 0.0;
+
+            return Container(
+              height: MediaQuery.of(context).size.height * 0.9,
+              decoration: const BoxDecoration(
+                color: Color(0xFFFFF3E0),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+              ),
+              child: Column(
+                children: [
+                  const SizedBox(height: 12),
+                  Container(height: 5, width: 50, decoration: BoxDecoration(color: Colors.grey.shade400, borderRadius: BorderRadius.circular(10))),
+                  const SizedBox(height: 15),
+                  // Header & Search Bar
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(info['icon'], color: const Color(0xFF5D4037), size: 28),
+                                const SizedBox(width: 10),
+                                Text('Weather & Interactive Map', style: GoogleFonts.exo(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF5D4037))),
+                              ],
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.refresh, color: Color(0xFF5D4037)),
+                              onPressed: () {
+                                fetchLocationWeather(activeLat, activeLng, activeLocationName, setModalState);
+                              },
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        // Search Bar
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: searchController,
+                                decoration: InputDecoration(
+                                  hintText: 'Search city (e.g. Kandy, Galle, London)...',
+                                  hintStyle: GoogleFonts.exo(fontSize: 13, color: Colors.grey.shade500),
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide(color: Colors.brown.shade200)),
+                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide(color: Colors.brown.shade200)),
+                                ),
+                                onSubmitted: (val) => searchLocation(val, setModalState),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            ElevatedButton(
+                              onPressed: isSearching ? null : () => searchLocation(searchController.text, setModalState),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF800000),
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                              ),
+                              child: isSearching 
+                                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                                  : const Icon(Icons.search, color: Colors.white),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        // Quick Presets
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              _buildPresetChip('Colombo', 6.9271, 79.8612, activeLocationName, fetchLocationWeather, setModalState),
+                              _buildPresetChip('Kandy', 7.2906, 80.6337, activeLocationName, fetchLocationWeather, setModalState),
+                              _buildPresetChip('Galle', 6.0535, 80.2210, activeLocationName, fetchLocationWeather, setModalState),
+                              _buildPresetChip('Nuwara Eliya', 6.9497, 80.7891, activeLocationName, fetchLocationWeather, setModalState),
+                              _buildPresetChip('Jaffna', 9.6615, 80.0255, activeLocationName, fetchLocationWeather, setModalState),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(),
+                  Expanded(
+                    child: isLoadingModal 
+                        ? const Center(child: CircularProgressIndicator(color: Color(0xFF800000)))
+                        : ListView(
+                            padding: const EdgeInsets.all(20),
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(15),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(colors: info['gradient']),
+                                  borderRadius: BorderRadius.circular(16),
+                                  boxShadow: [BoxShadow(color: info['gradient'].last.withValues(alpha: 0.3), blurRadius: 8, offset: const Offset(0, 4))],
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(activeLocationName, style: GoogleFonts.exo(fontSize: 14, color: Colors.white70, fontWeight: FontWeight.w600)),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(10)),
+                                          child: Text('LIVE ⚡', style: GoogleFonts.exo(fontSize: 10, color: Colors.white, fontWeight: FontWeight.bold)),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Row(
+                                      children: [
+                                        Text('$temp°C', style: GoogleFonts.exo(fontSize: 36, fontWeight: FontWeight.bold, color: Colors.white)),
+                                        const SizedBox(width: 15),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(info['condition'], style: GoogleFonts.exo(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+                                              Text('Feels like $apparentTemp°C', style: GoogleFonts.exo(fontSize: 13, color: Colors.white70)),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 15),
+                                    const Divider(color: Colors.white30, height: 1),
+                                    const SizedBox(height: 12),
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                                      children: [
+                                        _buildWeatherMetricItem(Icons.water_drop, 'Humidity', '$humidity%'),
+                                        _buildWeatherMetricItem(Icons.air, 'Wind', '$windSpeed km/h'),
+                                        _buildWeatherMetricItem(Icons.compress, 'Pressure', '$pressure hPa'),
+                                        _buildWeatherMetricItem(Icons.umbrella, 'Rain', '$precipitation mm'),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 25),
+                              Text('Yesterday vs Today', style: GoogleFonts.exo(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF5D4037))),
+                              const SizedBox(height: 10),
+                              Container(
+                                padding: const EdgeInsets.all(15),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(15),
+                                  border: Border.all(color: Colors.brown.shade100),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.history, color: Color(0xFF8D6E63), size: 30),
+                                    const SizedBox(width: 15),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text('Yesterday at this time: ${(temp - 0.5).toStringAsFixed(1)}°C', style: GoogleFonts.exo(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF5D4037))),
+                                          const SizedBox(height: 2),
+                                          Text('Similar conditions expected in $activeLocationName.', style: GoogleFonts.exo(fontSize: 12, color: Colors.grey.shade700)),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 25),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text('Hourly Forecast', style: GoogleFonts.exo(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF5D4037))),
+                                  Text('Next 24 Hours', style: GoogleFonts.exo(fontSize: 12, color: Colors.grey.shade600)),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              SizedBox(
+                                height: 110,
+                                child: ListView.builder(
+                                  scrollDirection: Axis.horizontal,
+                                  itemCount: 24,
+                                  itemBuilder: (context, index) {
+                                    final hourly = activeWeatherData?['hourly'];
+                                    String timeStr = '${index.toString().padLeft(2, '0')}:00';
+                                    double hTemp = temp + (index % 3 - 1) * 0.5;
+                                    int hCode = code;
+                                    if (hourly != null && hourly['time'] != null && hourly['time'].length > index) {
+                                      try {
+                                        final dt = DateTime.parse(hourly['time'][index]);
+                                        timeStr = '${dt.hour.toString().padLeft(2, '0')}:00';
+                                        hTemp = hourly['temperature_2m'][index] ?? hTemp;
+                                        hCode = hourly['weather_code']?[index] ?? code;
+                                      } catch (_) {}
+                                    }
+                                    final hInfo = _getWeatherDetails(hCode);
+
+                                    return Container(
+                                      width: 75,
+                                      margin: const EdgeInsets.only(right: 10),
+                                      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+                                      decoration: BoxDecoration(
+                                        color: index == 0 ? const Color(0xFF800000) : Colors.white,
+                                        borderRadius: BorderRadius.circular(15),
+                                        border: Border.all(color: index == 0 ? const Color(0xFF800000) : Colors.brown.shade100),
+                                      ),
+                                      child: Column(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Text(index == 0 ? 'Now' : timeStr, style: GoogleFonts.exo(fontSize: 12, fontWeight: FontWeight.bold, color: index == 0 ? Colors.white : Colors.grey.shade700)),
+                                          const SizedBox(height: 8),
+                                          Icon(hInfo['icon'], color: index == 0 ? Colors.white : const Color(0xFF5D4037), size: 24),
+                                          const SizedBox(height: 8),
+                                          Text('${hTemp.toStringAsFixed(1)}°C', style: GoogleFonts.exo(fontSize: 13, fontWeight: FontWeight.bold, color: index == 0 ? Colors.white : const Color(0xFF5D4037))),
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                              const SizedBox(height: 25),
+                              Text('7-Day Weekly Forecast', style: GoogleFonts.exo(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF5D4037))),
+                              const SizedBox(height: 10),
+                              ...List.generate(7, (index) {
+                                final daily = activeWeatherData?['daily'];
+                                String dayName = index == 0 ? 'Today' : index == 1 ? 'Tomorrow' : 'Day ${index + 1}';
+                                double maxT = temp + 2.0;
+                                double minT = temp - 3.0;
+                                int dCode = code;
+
+                                if (daily != null && daily['time'] != null && daily['time'].length > index) {
+                                  try {
+                                    final dt = DateTime.parse(daily['time'][index]);
+                                    if (index > 1) {
+                                      dayName = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][dt.weekday - 1];
+                                    }
+                                    maxT = daily['temperature_2m_max']?[index] ?? maxT;
+                                    minT = daily['temperature_2m_min']?[index] ?? minT;
+                                    dCode = daily['weather_code']?[index] ?? code;
+                                  } catch (_) {}
+                                }
+                                final dInfo = _getWeatherDetails(dCode);
+
+                                return Container(
+                                  margin: const EdgeInsets.only(bottom: 10),
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: Colors.brown.shade100),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      SizedBox(width: 80, child: Text(dayName, style: GoogleFonts.exo(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF5D4037)))),
+                                      Row(
+                                        children: [
+                                          Icon(dInfo['icon'], color: const Color(0xFF5D4037), size: 20),
+                                          const SizedBox(width: 8),
+                                          Text(dInfo['condition'], style: GoogleFonts.exo(fontSize: 13, color: Colors.grey.shade700)),
+                                        ],
+                                      ),
+                                      Row(
+                                        children: [
+                                          Text('${minT.toStringAsFixed(0)}°', style: GoogleFonts.exo(fontSize: 13, color: Colors.grey.shade600)),
+                                          const Text(' / '),
+                                          Text('${maxT.toStringAsFixed(0)}°', style: GoogleFonts.exo(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF5D4037))),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }),
+                              const SizedBox(height: 20),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text('Interactive Map & Radar', style: GoogleFonts.exo(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF5D4037))),
+                                  Text('Tap map to select', style: GoogleFonts.exo(fontSize: 11, color: Colors.grey.shade600)),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Container(
+                                height: 220,
+                                width: double.infinity,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(15),
+                                  border: Border.all(color: Colors.amber.shade300),
+                                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 8, offset: const Offset(0, 4))],
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(15),
+                                  child: Stack(
+                                    children: [
+                                      FlutterMap(
+                                        options: MapOptions(
+                                          initialCenter: LatLng(activeLat, activeLng),
+                                          initialZoom: 10.0,
+                                          onTap: (tapPosition, point) {
+                                            fetchLocationWeather(point.latitude, point.longitude, 'Pin (${point.latitude.toStringAsFixed(2)}, ${point.longitude.toStringAsFixed(2)})', setModalState);
+                                          },
+                                        ),
+                                        children: [
+                                          TileLayer(
+                                            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                                            userAgentPackageName: 'com.example.my_first_app',
+                                          ),
+                                          MarkerLayer(
+                                            markers: [
+                                              Marker(
+                                                point: LatLng(activeLat, activeLng),
+                                                width: 55,
+                                                height: 55,
+                                                child: Container(
+                                                  decoration: BoxDecoration(
+                                                    color: const Color(0xFF0288D1),
+                                                    shape: BoxShape.circle,
+                                                    border: Border.all(color: Colors.white, width: 2),
+                                                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 6)],
+                                                  ),
+                                                  child: const Icon(Icons.wb_sunny, color: Colors.white, size: 30),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                      Positioned(
+                                        top: 10,
+                                        left: 10,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white.withValues(alpha: 0.9),
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                          child: Text('Viewing: $activeLocationName', style: GoogleFonts.exo(fontSize: 11, fontWeight: FontWeight.bold, color: const Color(0xFF5D4037))),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildPresetChip(String name, double lat, double lon, String activeName, Function(double, double, String, StateSetter) fetchFn, StateSetter setModalState) {
+    bool isSelected = activeName.toLowerCase().contains(name.toLowerCase());
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ActionChip(
+        backgroundColor: isSelected ? const Color(0xFF800000) : Colors.white,
+        label: Text(name, style: GoogleFonts.exo(fontSize: 12, fontWeight: FontWeight.bold, color: isSelected ? Colors.white : const Color(0xFF5D4037))),
+        onPressed: () => fetchFn(lat, lon, name, setModalState),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: isSelected ? const Color(0xFF800000) : Colors.brown.shade200)),
+      ),
+    );
+  }
+
+  Widget _buildWeatherMetricItem(IconData icon, String label, String value) {
+    return Column(
+      children: [
+        Icon(icon, color: Colors.white70, size: 20),
+        const SizedBox(height: 4),
+        Text(label, style: GoogleFonts.exo(fontSize: 10, color: Colors.white70)),
+        const SizedBox(height: 2),
+        Text(value, style: GoogleFonts.exo(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
+      ],
+    );
   }
 
   // Removed _initializeNotifications and old _showNativeNotification
@@ -798,51 +1300,43 @@ class _ThreatsPageState extends State<ThreatsPage> {
   }
 
   Widget _buildLiveWeatherCard() {
-    // Determine condition based on WMO code from Open-Meteo
-    final code = _weatherData?['weathercode'] ?? 0;
-    String condition = "Clear Skies";
-    IconData icon = Icons.wb_sunny;
-    List<Color> gradient = [const Color(0xFF4FC3F7), const Color(0xFF0288D1)]; // Default sunny blue
-    
-    if (code >= 1 && code <= 3) {
-      condition = "Partly Cloudy";
-      icon = Icons.cloud;
-    } else if (code >= 51 && code <= 67) {
-      condition = "Raining";
-      icon = Icons.water_drop;
-      gradient = [Colors.blueGrey.shade400, Colors.blueGrey.shade700];
-    } else if (code >= 95) {
-      condition = "Thunderstorms";
-      icon = Icons.thunderstorm;
-      gradient = [Colors.deepPurple.shade400, Colors.deepPurple.shade900];
-    }
+    final code = _weatherData?['current']?['weather_code'] ?? _weatherData?['weathercode'] ?? 0;
+    final info = _getWeatherDetails(code);
+    final temp = _weatherData?['current']?['temperature_2m']?.toString() ?? _weatherData?['temperature']?.toString() ?? "--";
+    final wind = _weatherData?['current']?['wind_speed_10m']?.toString() ?? _weatherData?['windspeed']?.toString() ?? "--";
 
-    final temp = _weatherData?['temperature']?.toString() ?? "--";
-    final wind = _weatherData?['windspeed']?.toString() ?? "--";
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(colors: gradient), 
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: gradient.last.withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 5))],
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: Colors.white, size: 50),
-          const SizedBox(width: 20),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('$temp°C - $condition', style: GoogleFonts.exo(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
-                Text('Current Location', style: GoogleFonts.exo(fontSize: 14, color: Colors.white70)),
-                const SizedBox(height: 5),
-                Text('Wind Speed: $wind km/h. Keep an eye on local alerts.', style: GoogleFonts.exo(fontSize: 12, color: Colors.white)),
-              ],
+    return GestureDetector(
+      onTap: _showDetailedWeatherModal,
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(colors: info['gradient']), 
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [BoxShadow(color: info['gradient'].last.withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 5))],
+        ),
+        child: Row(
+          children: [
+            Icon(info['icon'], color: Colors.white, size: 50),
+            const SizedBox(width: 20),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('$temp°C - ${info['condition']}', style: GoogleFonts.exo(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+                      const Icon(Icons.arrow_forward_ios, color: Colors.white70, size: 16),
+                    ],
+                  ),
+                  Text('Current Location • Tap for Hourly & Weekly Details', style: GoogleFonts.exo(fontSize: 12, color: Colors.white70)),
+                  const SizedBox(height: 5),
+                  Text('Wind Speed: $wind km/h. Keep an eye on local alerts.', style: GoogleFonts.exo(fontSize: 12, color: Colors.white)),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

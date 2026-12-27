@@ -146,13 +146,28 @@ class _AuthPageState extends State<AuthPage> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            // Large Clean Logo Image Without Restrictive White Circle
-                            Image.asset(
-                              'assets/LOGO.png',
-                              height: 180,
-                              width: 180,
-                              fit: BoxFit.contain,
-                              errorBuilder: (context, error, stackTrace) => const Icon(Icons.travel_explore, size: 80, color: Colors.white),
+                            // Large Clean Logo Image with Theme Circular Container & Gold Border
+                            Container(
+                              padding: const EdgeInsets.all(18),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.white.withValues(alpha: 0.15),
+                                border: Border.all(color: Colors.amber.shade300, width: 3),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.25),
+                                    blurRadius: 15,
+                                    offset: const Offset(0, 5),
+                                  ),
+                                ],
+                              ),
+                              child: Image.asset(
+                                'assets/LOGO.png',
+                                height: 120,
+                                width: 120,
+                                fit: BoxFit.contain,
+                                errorBuilder: (context, error, stackTrace) => const Icon(Icons.travel_explore, size: 80, color: Colors.white),
+                              ),
                             ),
                           ],
                         ),
