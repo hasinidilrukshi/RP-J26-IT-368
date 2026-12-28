@@ -1055,20 +1055,29 @@ class _ThreatsPageState extends State<ThreatsPage> {
       default: badgeColor = Colors.orange.shade600;
     }
 
+    double threatLat = 6.9271;
+    double threatLng = 79.8612;
+    if (h['location'] != null && h['location']['coordinates'] is List && (h['location']['coordinates'] as List).length >= 2) {
+      threatLng = (h['location']['coordinates'][0] as num).toDouble();
+      threatLat = (h['location']['coordinates'][1] as num).toDouble();
+    } else if (h['latitude'] != null && h['longitude'] != null) {
+      threatLat = (h['latitude'] as num).toDouble();
+      threatLng = (h['longitude'] as num).toDouble();
+    }
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) {
         return Container(
+          height: MediaQuery.of(context).size.height * 0.85,
           padding: const EdgeInsets.all(25),
           decoration: const BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
           ),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Center(
                 child: Container(
@@ -1077,83 +1086,152 @@ class _ThreatsPageState extends State<ThreatsPage> {
                   decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(10)),
                 ),
               ),
-              const SizedBox(height: 20),
-
-              // Title and Severity
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(h['title'] ?? 'Hazard Alert', style: GoogleFonts.exo(fontSize: 20, fontWeight: FontWeight.bold, color: const Color(0xFF3E2723))),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(color: badgeColor, borderRadius: BorderRadius.circular(10)),
-                    child: Text((h['severity'] ?? 'HIGH').toString().toUpperCase(), style: GoogleFonts.exo(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white)),
-                  )
-                ],
-              ),
               const SizedBox(height: 15),
+              Expanded(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Title and Severity
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(h['title'] ?? 'Hazard Alert', style: GoogleFonts.exo(fontSize: 20, fontWeight: FontWeight.bold, color: const Color(0xFF3E2723))),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(color: badgeColor, borderRadius: BorderRadius.circular(10)),
+                            child: Text((h['severity'] ?? 'HIGH').toString().toUpperCase(), style: GoogleFonts.exo(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white)),
+                          )
+                        ],
+                      ),
+                      const SizedBox(height: 15),
 
-              // Reporter & Verification Status
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: isAutoApproved ? Colors.green.shade50 : Colors.orange.shade50,
-                  borderRadius: BorderRadius.circular(15),
-                  border: Border.all(color: isAutoApproved ? Colors.green.shade300 : Colors.orange.shade300),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(Icons.person_pin_rounded, color: isAutoApproved ? Colors.green.shade800 : Colors.orange.shade800, size: 18),
-                        const SizedBox(width: 8),
-                        Text('Reported by: $reportedBy', style: GoogleFonts.exo(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF3E2723))),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Icon(isAutoApproved ? Icons.verified_user_rounded : Icons.hourglass_top_rounded, color: isAutoApproved ? Colors.green.shade800 : Colors.orange.shade800, size: 16),
-                        const SizedBox(width: 8),
-                        Text(
-                          isAutoApproved 
-                              ? 'Community Consensus Verified ($reportCount/3 Reports)'
-                              : 'Pending Verification ($reportCount/3 Reports)',
-                          style: GoogleFonts.exo(fontSize: 11, fontWeight: FontWeight.w600, color: isAutoApproved ? Colors.green.shade900 : Colors.orange.shade900),
+                      // Reporter & Verification Status
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: isAutoApproved ? Colors.green.shade50 : Colors.orange.shade50,
+                          borderRadius: BorderRadius.circular(15),
+                          border: Border.all(color: isAutoApproved ? Colors.green.shade300 : Colors.orange.shade300),
                         ),
-                      ],
-                    )
-                  ],
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(Icons.person_pin_rounded, color: isAutoApproved ? Colors.green.shade800 : Colors.orange.shade800, size: 18),
+                                const SizedBox(width: 8),
+                                Text('Reported by: $reportedBy', style: GoogleFonts.exo(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF3E2723))),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                Icon(isAutoApproved ? Icons.verified_user_rounded : Icons.hourglass_top_rounded, color: isAutoApproved ? Colors.green.shade800 : Colors.orange.shade800, size: 16),
+                                const SizedBox(width: 8),
+                                Text(
+                                  isAutoApproved 
+                                      ? 'Community Consensus Verified ($reportCount/3 Reports)'
+                                      : 'Pending Verification ($reportCount/3 Reports)',
+                                  style: GoogleFonts.exo(fontSize: 11, fontWeight: FontWeight.w600, color: isAutoApproved ? Colors.green.shade900 : Colors.orange.shade900),
+                                ),
+                              ],
+                            )
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // Location & Date
+                      Row(
+                        children: [
+                          const Icon(Icons.location_on, size: 16, color: Color(0xFF800000)),
+                          const SizedBox(width: 6),
+                          Expanded(child: Text(h['address'] ?? 'Location Specified', style: GoogleFonts.exo(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.grey.shade800))),
+                          Text(dateStr, style: GoogleFonts.exo(fontSize: 11, color: Colors.grey.shade500)),
+                        ],
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // Interactive Map showing Exact Threat Location
+                      Text('Exact Location on Map', style: GoogleFonts.exo(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF3E2723))),
+                      const SizedBox(height: 8),
+                      Container(
+                        height: 180,
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(15),
+                          border: Border.all(color: badgeColor.withValues(alpha: 0.4), width: 2),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(15),
+                          child: Stack(
+                            children: [
+                              FlutterMap(
+                                options: MapOptions(
+                                  initialCenter: LatLng(threatLat, threatLng),
+                                  initialZoom: 14.0,
+                                ),
+                                children: [
+                                  TileLayer(
+                                    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                                    userAgentPackageName: 'com.example.my_first_app',
+                                  ),
+                                  MarkerLayer(
+                                    markers: [
+                                      Marker(
+                                        point: LatLng(threatLat, threatLng),
+                                        width: 50,
+                                        height: 50,
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            color: badgeColor,
+                                            shape: BoxShape.circle,
+                                            border: Border.all(color: Colors.white, width: 2.5),
+                                            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 6)],
+                                          ),
+                                          child: Icon(_getIconForType(h['type']), color: Colors.white, size: 24),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                              Positioned(
+                                bottom: 10,
+                                left: 10,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(8)),
+                                  child: Text('Coordinates: ${threatLat.toStringAsFixed(4)}, ${threatLng.toStringAsFixed(4)}', style: GoogleFonts.exo(fontSize: 11, fontWeight: FontWeight.bold, color: const Color(0xFF3E2723))),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+                      const Divider(height: 1, color: Color(0xFFEEEEEE)),
+                      const SizedBox(height: 15),
+
+                      Text('Description & Advisory:', style: GoogleFonts.exo(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF3E2723))),
+                      const SizedBox(height: 5),
+                      Text(
+                        h['description'] ?? 'No description provided.',
+                        style: GoogleFonts.exo(fontSize: 13, color: Colors.grey.shade700, height: 1.4),
+                      ),
+                    ],
+                  ),
                 ),
               ),
 
               const SizedBox(height: 20),
-
-              // Location & Date
-              Row(
-                children: [
-                  const Icon(Icons.location_on, size: 16, color: Color(0xFF800000)),
-                  const SizedBox(width: 6),
-                  Expanded(child: Text(h['address'] ?? 'Location Specified', style: GoogleFonts.exo(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.grey.shade800))),
-                  Text(dateStr, style: GoogleFonts.exo(fontSize: 11, color: Colors.grey.shade500)),
-                ],
-              ),
-
-              const SizedBox(height: 15),
-              const Divider(height: 1, color: Color(0xFFEEEEEE)),
-              const SizedBox(height: 15),
-
-              Text('Description & Advisory:', style: GoogleFonts.exo(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF3E2723))),
-              const SizedBox(height: 5),
-              Text(
-                h['description'] ?? 'No description provided.',
-                style: GoogleFonts.exo(fontSize: 13, color: Colors.grey.shade700, height: 1.4),
-              ),
-
-              const SizedBox(height: 30),
 
               // Dismiss button
               GestureDetector(

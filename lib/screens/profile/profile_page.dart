@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:shared_preferences/shared_preferences.dart'; // Add shared preferences
-import '../auth/auth_page.dart'; // Import Auth Page
-import '../route/plan/final_plan_page.dart'; // Import to navigate to the detailed route
-import 'dart:convert'; // Import to use mock JSON data
+import 'package:shared_preferences/shared_preferences.dart';
+import '../auth/auth_page.dart';
+import '../route/plan/final_plan_page.dart';
+import 'dart:convert';
+import 'dart:io';
+import 'package:http/http.dart' as http;
 import '../../services/user_session.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -16,7 +16,7 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  // Removed old login state checking since UserSession handles it all now
+  String get baseUrl => Platform.isAndroid ? 'http://10.0.2.2:8000' : 'http://127.0.0.1:8000';
 
   bool _showAvatarSelector = false;
 
@@ -327,6 +327,307 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  void _showMyReportedThreatsSheet(Map<String, String> user) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (BuildContext context, StateSetter setModalState) {
+            return FutureBuilder<http.Response>(
+              future: http.get(Uri.parse('$baseUrl/api/threats')),
+              builder: (context, snapshot) {
+                List<dynamic> myThreats = [];
+                bool isLoading = snapshot.connectionState == ConnectionState.waiting;
+
+                if (snapshot.hasData && snapshot.data!.statusCode == 200) {
+                  try {
+                    final data = json.decode(snapshot.data!.body);
+                    List all = [];
+                    if (data is List) all = data;
+                    else if (data['items'] != null) all = data['items'];
+
+                    final userName = user['name']?.toLowerCase().trim() ?? '';
+                    final userEmail = user['email']?.toLowerCase().trim() ?? '';
+
+                    myThreats = all.where((t) {
+                      final rep = (t['reportedBy'] ?? '').toString().toLowerCase().trim();
+                      final uName = (t['user_name'] ?? '').toString().toLowerCase().trim();
+                      final uEmail = (t['user_email'] ?? '').toString().toLowerCase().trim();
+
+                      bool matchName = userName.isNotEmpty && (rep.contains(userName) || uName.contains(userName) || userName.contains(rep));
+                      bool matchEmail = userEmail.isNotEmpty && (rep.contains(userEmail) || uEmail.contains(userEmail));
+                      return matchName || matchEmail;
+                    }).toList();
+                  } catch (_) {}
+                }
+
+                return Container(
+                  height: MediaQuery.of(context).size.height * 0.75,
+                  padding: const EdgeInsets.all(25),
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          height: 5,
+                          width: 50,
+                          decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(10)),
+                        ),
+                      ),
+                      const SizedBox(height: 25),
+                      Row(
+                        children: [
+                          const Icon(Icons.report_problem_rounded, color: Color(0xFF800000)),
+                          const SizedBox(width: 10),
+                          Text('My Reported Threats', style: GoogleFonts.exo(fontSize: 22, fontWeight: FontWeight.bold, color: const Color(0xFF5D4037))),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text('Check if your added threats are accepted, or edit/remove them when done.', style: GoogleFonts.exo(fontSize: 12, color: Colors.grey.shade600)),
+                      const SizedBox(height: 20),
+                      Expanded(
+                        child: isLoading
+                            ? const Center(child: CircularProgressIndicator(color: Color(0xFF800000)))
+                            : myThreats.isEmpty
+                                ? Center(
+                                    child: Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Icon(Icons.assignment_turned_in, size: 50, color: Colors.grey.shade400),
+                                        const SizedBox(height: 10),
+                                        Text('No threats reported by you yet.', style: GoogleFonts.exo(fontSize: 14, color: Colors.grey.shade600)),
+                                      ],
+                                    ),
+                                  )
+                                : ListView.builder(
+                                    physics: const BouncingScrollPhysics(),
+                                    itemCount: myThreats.length,
+                                    itemBuilder: (context, index) {
+                                      final t = myThreats[index];
+                                      final bool isAccepted = t['status'] == 'active' || (t['reportCount'] ?? 1) >= 3;
+                                      final severity = t['severity'] ?? 'medium';
+                                      Color badgeColor = severity == 'critical' ? Colors.red.shade900 : severity == 'high' ? Colors.red.shade600 : Colors.orange.shade600;
+
+                                      return Container(
+                                        margin: const EdgeInsets.only(bottom: 15),
+                                        padding: const EdgeInsets.all(18),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          borderRadius: BorderRadius.circular(15),
+                                          border: Border.all(color: badgeColor.withValues(alpha: 0.3), width: 2),
+                                          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 8, offset: const Offset(0, 4))],
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                              children: [
+                                                Expanded(
+                                                  child: Text(t['title'] ?? 'Threat', style: GoogleFonts.exo(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF5D4037))),
+                                                ),
+                                                Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                                  decoration: BoxDecoration(color: badgeColor, borderRadius: BorderRadius.circular(10)),
+                                                  child: Text(severity.toUpperCase(), style: GoogleFonts.exo(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.white)),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 8),
+                                            Row(
+                                              children: [
+                                                const Icon(Icons.location_on, size: 14, color: Color(0xFF800000)),
+                                                const SizedBox(width: 4),
+                                                Expanded(child: Text(t['address'] ?? 'Location Specified', style: GoogleFonts.exo(fontSize: 12, color: Colors.grey.shade700))),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 8),
+                                            Text(t['description'] ?? '', style: GoogleFonts.exo(fontSize: 12, color: Colors.grey.shade600), maxLines: 2, overflow: TextOverflow.ellipsis),
+                                            const SizedBox(height: 12),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                              decoration: BoxDecoration(
+                                                color: isAccepted ? Colors.green.shade50 : Colors.amber.shade50,
+                                                borderRadius: BorderRadius.circular(10),
+                                                border: Border.all(color: isAccepted ? Colors.green.shade300 : Colors.amber.shade300),
+                                              ),
+                                              child: Row(
+                                                children: [
+                                                  Icon(
+                                                    isAccepted ? Icons.check_circle_rounded : Icons.hourglass_top_rounded,
+                                                    color: isAccepted ? Colors.green.shade800 : Colors.amber.shade800,
+                                                    size: 16,
+                                                  ),
+                                                  const SizedBox(width: 8),
+                                                  Text(
+                                                    isAccepted ? 'Accepted & Verified' : 'Pending Accept',
+                                                    style: GoogleFonts.exo(
+                                                      fontSize: 11,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: isAccepted ? Colors.green.shade900 : Colors.amber.shade900,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            const SizedBox(height: 15),
+                                            Row(
+                                              mainAxisAlignment: MainAxisAlignment.end,
+                                              children: [
+                                                TextButton.icon(
+                                                  onPressed: () => _showEditThreatSheet(t, setModalState),
+                                                  icon: const Icon(Icons.edit_outlined, size: 16, color: Color(0xFF800000)),
+                                                  label: Text('Edit', style: GoogleFonts.exo(fontSize: 12, fontWeight: FontWeight.bold, color: const Color(0xFF800000))),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                TextButton.icon(
+                                                  onPressed: () => _deleteThreat(t['_id'] ?? t['id'], setModalState),
+                                                  icon: const Icon(Icons.delete_outline, size: 16, color: Colors.red),
+                                                  label: Text('Remove / Done', style: GoogleFonts.exo(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.red)),
+                                                ),
+                                              ],
+                                            )
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                  ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showEditThreatSheet(Map<String, dynamic> threat, StateSetter parentSetModalState) {
+    final TextEditingController titleController = TextEditingController(text: threat['title']);
+    final TextEditingController descController = TextEditingController(text: threat['description']);
+    String selectedSeverity = threat['severity'] ?? 'high';
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (BuildContext context, StateSetter setEditState) {
+            return Padding(
+              padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+              child: Container(
+                padding: const EdgeInsets.all(25),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        height: 5,
+                        width: 50,
+                        decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Text('Edit Reported Threat', style: GoogleFonts.exo(fontSize: 20, fontWeight: FontWeight.bold, color: const Color(0xFF5D4037))),
+                    const SizedBox(height: 15),
+                    Text('Threat Title', style: GoogleFonts.exo(fontSize: 12, fontWeight: FontWeight.bold, color: const Color(0xFF3E2723))),
+                    const SizedBox(height: 5),
+                    TextField(
+                      controller: titleController,
+                      style: GoogleFonts.exo(fontSize: 13),
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: Colors.grey.shade50,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                      ),
+                    ),
+                    const SizedBox(height: 15),
+                    Text('Description', style: GoogleFonts.exo(fontSize: 12, fontWeight: FontWeight.bold, color: const Color(0xFF3E2723))),
+                    const SizedBox(height: 5),
+                    TextField(
+                      controller: descController,
+                      maxLines: 3,
+                      style: GoogleFonts.exo(fontSize: 13),
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: Colors.grey.shade50,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                      ),
+                    ),
+                    const SizedBox(height: 25),
+                    GestureDetector(
+                      onTap: () async {
+                        try {
+                          final id = threat['_id'] ?? threat['id'];
+                          final res = await http.put(
+                            Uri.parse('$baseUrl/api/threats/$id'),
+                            headers: {'Content-Type': 'application/json'},
+                            body: json.encode({
+                              'title': titleController.text.trim(),
+                              'description': descController.text.trim(),
+                              'severity': selectedSeverity,
+                            }),
+                          );
+                          if (res.statusCode == 200) {
+                            if (!context.mounted) return;
+                            Navigator.pop(context);
+                            parentSetModalState(() {});
+                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Threat report successfully updated!'), backgroundColor: Colors.green));
+                          } else {
+                            throw Exception('Failed to update');
+                          }
+                        } catch (e) {
+                          if (!context.mounted) return;
+                          Navigator.pop(context);
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error updating threat: $e'), backgroundColor: Colors.red));
+                        }
+                      },
+                      child: Container(
+                        height: 50,
+                        width: double.infinity,
+                        decoration: BoxDecoration(color: const Color(0xFF800000), borderRadius: BorderRadius.circular(15)),
+                        child: Center(child: Text('Save Changes', style: GoogleFonts.exo(color: Colors.white, fontWeight: FontWeight.bold))),
+                      ),
+                    ),
+                    const SizedBox(height: 15),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _deleteThreat(String id, StateSetter parentSetModalState) async {
+    try {
+      final res = await http.delete(Uri.parse('$baseUrl/api/threats/$id'));
+      if (res.statusCode == 200) {
+        parentSetModalState(() {});
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Threat report removed.'), backgroundColor: Colors.green));
+      } else {
+        throw Exception('Failed to delete');
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error deleting threat: $e'), backgroundColor: Colors.red));
+    }
+  }
+
   Widget _buildHistoryCard(String title, String date, String details, String imageUrl, {bool isFavorite = false, VoidCallback? onTap, VoidCallback? onFavoriteToggle, VoidCallback? onDelete}) {
     return GestureDetector(
       onTap: onTap,
@@ -634,6 +935,8 @@ class _ProfilePageState extends State<ProfilePage> {
               child: Column(
                 children: [
                   _buildSettingsTile(Icons.edit_outlined, 'Edit Profile', onTap: () => _showEditProfileSheet(user)),
+                  const Divider(height: 1, color: Color(0xFFEEEEEE)),
+                  _buildSettingsTile(Icons.report_problem_outlined, 'My Reported Threats', onTap: () => _showMyReportedThreatsSheet(user)),
                   const Divider(height: 1, color: Color(0xFFEEEEEE)),
                   _buildSettingsTile(Icons.history, 'Route History', onTap: _showRouteHistorySheet),
                   const Divider(height: 1, color: Color(0xFFEEEEEE)),
