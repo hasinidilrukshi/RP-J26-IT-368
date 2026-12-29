@@ -3693,3 +3693,216 @@ img {
   border-color: var(--green-600);
   color: #fff;
 }
+
+
+/* ═════════════════════════ MOBILE RESPONSIVE POLISH ═════════════════════════ */
+@media (max-width: 900px) {
+  .frame-wrap {
+    padding: 0;
+    height: auto;
+    min-height: 100dvh;
+  }
+  .frame {
+    height: auto;
+    min-height: 100dvh;
+    border-radius: 0;
+  }
+  .main {
+    min-width: 0;
+  }
+  .page-head {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .tsection--mobile {
+    padding: 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Full-width content with thumb-friendly bottom navigation bar */
+  .frame {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 68px;
+  }
+  .sidebar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    z-index: 60;
+    height: 64px;
+    padding: 6px 10px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    border-right: none;
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -6px 24px rgba(10, 30, 22, 0.08);
+  }
+  .sidebar .nav {
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    flex: 1;
+    padding: 0 2px;
+  }
+  .sidebar .nav::-webkit-scrollbar {
+    display: none;
+  }
+  .sidebar .nav__link {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 10px;
+    min-width: 58px;
+    flex-shrink: 0;
+    border-radius: 12px;
+  }
+  .sidebar .nav__link span {
+    display: block;
+    font-size: 9.5px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .sidebar .nav__link.active::before {
+    display: none;
+  }
+  .sidebar .logout {
+    padding: 8px;
+    margin-top: 0;
+    flex-shrink: 0;
+    border-radius: 10px;
+  }
+
+  /* Topbar & Content spacing */
+  .topbar {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+  .content {
+    padding: 14px 14px 28px;
+  }
+  .page-head h1 {
+    font-size: 20px;
+  }
+  .page-head p {
+    font-size: 12px;
+  }
+
+  /* Filters, toolbars & search */
+  .toolbar,
+  .musers-toolbar {
+    padding: 12px;
+    gap: 10px;
+  }
+  .musers-search {
+    min-width: 0;
+    width: 100%;
+  }
+  .tabs,
+  .musers-filters {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .tabs::-webkit-scrollbar,
+  .musers-filters::-webkit-scrollbar {
+    display: none;
+  }
+  .tabs button,
+  .musers-filter {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  /* Single-column cards & form grids on phones */
+  .threat-grid,
+  .hotel-grid,
+  .places-grid,
+  .grid-2,
+  .grid-3 {
+    grid-template-columns: 1fr;
+  }
+  .cats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .musers-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .musers-kpi {
+    padding: 12px;
+    gap: 10px;
+  }
+  .musers-kpi b {
+    font-size: 17px;
+  }
+
+  /* Threats mobile section & pagination */
+  .tsection--mobile {
+    padding: 12px;
+    border-radius: var(--radius);
+  }
+  .tcard__crowd-top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .pager {
+    justify-content: center;
+    text-align: center;
+  }
+
+  /* Drawers & Modals full-bleed friendly */
+  .drawer {
+    width: 100vw;
+    max-width: 100vw;
+    border-radius: 0;
+  }
+  .musers-modal {
+    width: 94vw;
+    padding: 18px;
+  }
+
+  /* Login screen compact on phones */
+  .login {
+    padding: 12px;
+  }
+  .login__card {
+    border-radius: 20px;
+  }
+  .login__art {
+    min-height: 200px;
+    padding: 22px;
+  }
+  .login__logo {
+    height: 54px;
+  }
+  .login__art h2 {
+    font-size: 22px;
+    margin-top: 18px;
+  }
+  .login__form {
+    padding: 28px 20px;
+  }
+}
+
+@media (max-width: 400px) {
+  .cats-grid,
+  .musers-kpis {
+    grid-template-columns: 1fr;
+  }
+}
