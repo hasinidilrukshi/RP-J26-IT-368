@@ -19,7 +19,9 @@ class _GeneratingRoutePageState extends State<GeneratingRoutePage> with SingleTi
   late Animation<double> _scaleAnimation;
   late Animation<double> _fadeAnimation;
   
-  String _currentMessage = 'Connecting to Ceylon Path AI...';
+  String _currentMessage = 'Analyzing Your Preferences...';
+  int _progressPercent = 1;
+  bool _isGenerating = true;
   
   @override
   void initState() {
@@ -35,17 +37,30 @@ class _GeneratingRoutePageState extends State<GeneratingRoutePage> with SingleTi
       CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
     );
     
-    _fadeAnimation = Tween<double>(begin: 0.5, end: 1.0).animate(
+    _fadeAnimation = Tween<double>(begin: 0.6, end: 1.0).animate(
       CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
     );
+
+    _simulateProgress();
 
     // Call the real backend API
     _generateRealRoute();
   }
 
+  void _simulateProgress() async {
+    for (int i = 1; i <= 99; i++) {
+      await Future.delayed(const Duration(milliseconds: 35));
+      if (mounted && _isGenerating) {
+        setState(() {
+          _progressPercent = i;
+        });
+      }
+    }
+  }
+
   Future<void> _generateRealRoute() async {
     try {
-      setState(() { _currentMessage = 'Analyzing your preferences...'; });
+      setState(() { _currentMessage = 'Analyzing Your Preferences...'; });
       
       // We use 10.0.2.2 because it is the localhost address for the Android Emulator
       final response = await http.post(
@@ -57,13 +72,21 @@ class _GeneratingRoutePageState extends State<GeneratingRoutePage> with SingleTi
       if (!mounted) return;
 
       if (response.statusCode == 200) {
-        final data = json.decode(response.body);
+        setState(() { 
+          _currentMessage = 'Ceylon Path is writing your itinerary...'; 
+          _progressPercent = 90;
+        });
         
-        setState(() { _currentMessage = 'Ceylon Path is writing your itinerary...'; });
+        final data = json.decode(response.body);
         
         // Pass the Python NSGA-II data to Gemini to make it beautiful
         final aiDescription = await GeminiService.generateTravelPlanDescription(data, widget.requestData);
         data['ai_description'] = aiDescription; // Attach it to the data payload
+
+        if (!mounted) return;
+        
+        setState(() { _progressPercent = 100; _isGenerating = false; });
+        await Future.delayed(const Duration(milliseconds: 500));
 
         if (!mounted) return;
         
@@ -105,82 +128,98 @@ class _GeneratingRoutePageState extends State<GeneratingRoutePage> with SingleTi
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF3E0), // Creamy background
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // Large Clean Animated Logo with Theme Circular Container & Gold Border
-            ScaleTransition(
-              scale: _scaleAnimation,
-              child: Container(
-                padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF800000), Color(0xFFC62828)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF800000).withValues(alpha: 0.35),
-                      blurRadius: 25,
-                      offset: const Offset(0, 10),
+      backgroundColor: const Color(0xFF800000), // Rich Maroon Background matching second image UI
+      body: Container(
+        width: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF800000), Color(0xFFB71C1C), Color(0xFF5D0000)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Spacer(),
+              // Centered Logo & Branding matching second image UI
+              ScaleTransition(
+                scale: _scaleAnimation,
+                child: FadeTransition(
+                  opacity: _fadeAnimation,
+                  child: Image.asset(
+                    'assets/LOGO.png',
+                    width: 220,
+                    height: 220,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) => const Icon(
+                      Icons.travel_explore,
+                      size: 100,
+                      color: Colors.white,
                     ),
-                  ],
-                  border: Border.all(color: Colors.amber.shade300, width: 3.5),
-                ),
-                child: Image.asset(
-                  'assets/LOGO.png',
-                  width: 130,
-                  height: 130,
-                  fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) => const Icon(
-                    Icons.luggage_rounded,
-                    color: Colors.white,
-                    size: 80,
                   ),
                 ),
               ),
-            ),
-            
-            const SizedBox(height: 50),
-            
-            // Loading Text
-            Text(
-              'Curating Your Journey',
-              style: GoogleFonts.exo(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: const Color(0xFF5D4037),
-              ),
-            ),
-            
-            const SizedBox(height: 15),
-            
-            // Animated sub-messages
-            FadeTransition(
-              opacity: _fadeAnimation,
-              child: Text(
-                _currentMessage,
+              
+              const SizedBox(height: 40),
+              
+              // Loading Text matching second image UI
+              Text(
+                'Planning Your Journey',
                 style: GoogleFonts.exo(
-                  fontSize: 15,
-                  color: Colors.grey.shade600,
-                  fontStyle: FontStyle.italic,
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
                 ),
-                textAlign: TextAlign.center,
               ),
-            ),
-            
-            const SizedBox(height: 50),
-            
-            // Custom Loading Indicator
-            const CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF800000)),
-              strokeWidth: 3,
-            ),
-          ],
+              
+              const SizedBox(height: 8),
+              
+              // Animated sub-messages
+              FadeTransition(
+                opacity: _fadeAnimation,
+                child: Text(
+                  _currentMessage,
+                  style: GoogleFonts.exo(
+                    fontSize: 14,
+                    color: Colors.white70,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              
+              const SizedBox(height: 45),
+              
+              // Circular Percentage Progress Indicator matching second image UI
+              Stack(
+                alignment: Alignment.center,
+                children: [
+                  SizedBox(
+                    width: 90,
+                    height: 90,
+                    child: CircularProgressIndicator(
+                      value: _progressPercent / 100.0,
+                      valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                      backgroundColor: Colors.white24,
+                      strokeWidth: 4,
+                    ),
+                  ),
+                  Text(
+                    '$_progressPercent%',
+                    style: GoogleFonts.exo(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+              
+              const Spacer(),
+            ],
+          ),
         ),
       ),
     );

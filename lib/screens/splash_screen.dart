@@ -13,6 +13,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   late AnimationController _controller;
   late Animation<double> _scaleAnimation;
   late Animation<double> _fadeAnimation;
+  double _progress = 0.0;
 
   @override
   void initState() {
@@ -22,13 +23,16 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
       duration: const Duration(seconds: 2),
     )..repeat(reverse: true);
 
-    _scaleAnimation = Tween<double>(begin: 0.9, end: 1.1).animate(
+    _scaleAnimation = Tween<double>(begin: 0.95, end: 1.05).animate(
       CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
     );
 
-    _fadeAnimation = Tween<double>(begin: 0.6, end: 1.0).animate(
+    _fadeAnimation = Tween<double>(begin: 0.7, end: 1.0).animate(
       CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
     );
+
+    // Simulate progress bar filling up
+    _simulateProgress();
 
     // Navigate to MainScreen after 3 seconds
     Future.delayed(const Duration(seconds: 3), () {
@@ -47,6 +51,17 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     });
   }
 
+  void _simulateProgress() async {
+    for (int i = 1; i <= 100; i++) {
+      await Future.delayed(const Duration(milliseconds: 25));
+      if (mounted) {
+        setState(() {
+          _progress = i / 100.0;
+        });
+      }
+    }
+  }
+
   @override
   void dispose() {
     _controller.dispose();
@@ -56,12 +71,12 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF3E0), // Creamy background matching app theme
+      backgroundColor: const Color(0xFF800000), // Rich Maroon Background matching second image UI
       body: Container(
         width: double.infinity,
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFFFFF8E1), Color(0xFFFFF3E0), Color(0xFFFFE0B2)],
+            colors: [Color(0xFF800000), Color(0xFFB71C1C), Color(0xFF5D0000)],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
@@ -69,73 +84,49 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Logo with Larger Animated Circular Theme Badge & Gold Border
+            const Spacer(),
+            // Centered Logo & Branding matching second image UI
             ScaleTransition(
               scale: _scaleAnimation,
-              child: Container(
-                padding: const EdgeInsets.all(30),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF800000), Color(0xFFC62828)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF800000).withValues(alpha: 0.4),
-                      blurRadius: 35,
-                      offset: const Offset(0, 15),
-                    ),
-                  ],
-                  border: Border.all(color: Colors.amber.shade300, width: 4.5),
-                ),
+              child: FadeTransition(
+                opacity: _fadeAnimation,
                 child: Image.asset(
                   'assets/LOGO.png',
-                  width: 160,
-                  height: 160,
+                  width: 240,
+                  height: 240,
                   fit: BoxFit.contain,
                   errorBuilder: (context, error, stackTrace) => const Icon(
                     Icons.travel_explore,
-                    size: 90,
+                    size: 100,
                     color: Colors.white,
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 50),
+            const Spacer(),
 
-            // Tagline Pill (Duplicate text removed for clean presentation)
-            FadeTransition(
-              opacity: _fadeAnimation,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF800000).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(25),
-                  border: Border.all(color: const Color(0xFF800000).withValues(alpha: 0.2)),
-                ),
-                child: Text(
-                  'Your Smart Travel Companion',
-                  style: GoogleFonts.exo(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF800000),
-                    letterSpacing: 0.5,
+            // Segmented Loading Progress Bar at the Bottom matching second image UI
+            Padding(
+              padding: const EdgeInsets.only(bottom: 60, left: 50, right: 50),
+              child: Column(
+                children: [
+                  Container(
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(5),
+                      child: LinearProgressIndicator(
+                        value: _progress,
+                        backgroundColor: Colors.transparent,
+                        valueColor: const AlwaysStoppedAnimation<Color>(Color(
+                            0xFFF3EC6B)), // Light Blue progress matching second image
+                      ),
+                    ),
                   ),
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 50),
-
-            // Loading Indicator
-            const SizedBox(
-              width: 36,
-              height: 36,
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF800000)),
-                strokeWidth: 3,
+                ],
               ),
             ),
           ],

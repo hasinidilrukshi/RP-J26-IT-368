@@ -177,11 +177,37 @@ class TourRoutingProblem(ElementwiseProblem):
 
 # Main Optimization Function to be called from API
 def generate_travel_plan(inputs):
-    total_stops = inputs["days"] * inputs["places_per_day"]
-    # Ensure total_stops doesn't exceed available places
-    total_stops = min(total_stops, len(df_destinations))
+    working_df = df_destinations.copy()
 
-    problem = TourRoutingProblem(df_destinations, inputs, total_stops)
+    # 1. Smart Landmark Mapping & Regional Filtering based on must_visit cities
+    if "must_visit" in inputs and inputs["must_visit"]:
+        matched_rows_list = []
+        for city in inputs["must_visit"]:
+            c_low = city.lower()
+            if "kandy" in c_low:
+                sub = working_df[working_df["place_name"].str.lower().str.contains("sacred tooth|kandy lake|botanical gardens")]
+            elif "sigiriya" in c_low:
+                sub = working_df[working_df["place_name"].str.lower().str.contains("sigiriya|pidurangala")]
+            elif "ella" in c_low:
+                sub = working_df[working_df["place_name"].str.lower().str.contains("ella|arches|little adam")]
+            else:
+                sub = working_df[working_df["place_name"].str.lower().str.contains(c_low)]
+
+            if not sub.empty:
+                matched_rows_list.append(sub)
+
+        if matched_rows_list:
+            forced_df = pd.concat(matched_rows_list).drop_duplicates()
+            center_lat = forced_df["lat"].mean()
+            center_lon = forced_df["lon"].mean()
+
+            working_df["dist_to_center"] = working_df.apply(lambda r: calculate_distance(r["lat"], r["lon"], center_lat, center_lon), axis=1)
+            working_df = working_df[working_df["dist_to_center"] <= 120.0].reset_index(drop=True)
+
+    total_stops = inputs["days"] * inputs["places_per_day"]
+    total_stops = min(total_stops, len(working_df))
+
+    problem = TourRoutingProblem(working_df, inputs, total_stops)
     algorithm = NSGA2(
         pop_size=60,
         sampling=PermutationRandomSampling(),
@@ -191,12 +217,32 @@ def generate_travel_plan(inputs):
     )
 
     start_time = time.time()
-    res = minimize(problem, algorithm, get_termination("n_gen", 40), seed=42, verbose=False)
+    res = minimize(problem, algorithm, get_termination("n_gen", 45), seed=42, verbose=False)
     execution_time = round(time.time() - start_time, 3)
 
     costs = res.F[:, 0]
     times = res.F[:, 1]
     vibes = -res.F[:, 2]
+
+    # Find forced indices in the filtered working_df prioritizing top landmarks
+    forced_indices = []
+    if "must_visit" in inputs and inputs["must_visit"]:
+        for city in inputs["must_visit"]:
+            c_low = city.lower()
+            if "kandy" in c_low:
+                sub = working_df[working_df["place_name"].str.lower().str.contains("sacred tooth")]
+                if sub.empty: sub = working_df[working_df["place_name"].str.lower().str.contains("kandy")]
+            elif "sigiriya" in c_low:
+                sub = working_df[working_df["place_name"].str.lower().str.contains("sigiriya")]
+            elif "ella" in c_low:
+                sub = working_df[working_df["place_name"].str.lower().str.contains("ella")]
+            else:
+                sub = working_df[working_df["place_name"].str.lower().str.contains(c_low)]
+
+            if not sub.empty:
+                idx = sub.index[0]
+                if idx not in forced_indices:
+                    forced_indices.append(int(idx))
 
     route_keys = {
         "cheapest_route": int(np.argmin(costs)),
@@ -206,7 +252,6 @@ def generate_travel_plan(inputs):
         "recommended_route": int(len(costs) // 2)
     }
 
-    # Determine the "Main" route based on user selection in Flutter
     pref = inputs.get("route_preference", "recommended")
     chosen_key = f"{pref}_route"
     if chosen_key not in route_keys:
@@ -223,10 +268,16 @@ def generate_travel_plan(inputs):
     }
 
     for label, sol_idx in route_keys.items():
-        chosen_indices = res.X[sol_idx][:total_stops]
+        raw_indices = res.X[sol_idx]
+        chosen_indices = list(forced_indices)
+        for idx in raw_indices:
+            if int(idx) not in chosen_indices:
+                chosen_indices.append(int(idx))
+        chosen_indices = chosen_indices[:total_stops]
+
         stops = []
         for step, idx in enumerate(chosen_indices, start=1):
-            row = df_destinations.iloc[idx]
+            row = working_df.iloc[int(idx)]
 
             # Create a user-friendly visit duration string
             visit_hrs = float(row["visit_hours"])
