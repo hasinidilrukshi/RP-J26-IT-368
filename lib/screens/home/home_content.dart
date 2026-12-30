@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'dart:async'; // Added Timer for auto-sync
 import 'dart:convert';
@@ -31,7 +32,10 @@ class _HomeContentState extends State<HomeContent> {
   Timer? _realtimeTimer;
   late IO.Socket _socket;
 
-  String get baseUrl => Platform.isAndroid ? 'http://10.0.2.2:8000' : 'http://127.0.0.1:8000';
+  String get baseUrl {
+    if (kIsWeb) return 'http://127.0.0.1:8000';
+    return Platform.isAndroid ? 'http://10.0.2.2:8000' : 'http://127.0.0.1:8000';
+  }
 
   @override
   void initState() {
